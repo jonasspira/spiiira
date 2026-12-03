@@ -73,7 +73,7 @@ Last run: @atlaskit/tokens 20.15.0 (112 tokens) and @atlaskit/icon 38.3.0
 python3 -m http.server 8765 --bind 127.0.0.1 --directory "$HOME/Projects/SPIIIRA Tools/spiiira"
 ```
 
-Then open http://localhost:8765/adgdash/.
+Then open `localhost:8765/adgdash/` in a browser.
 
 ## Checking a change
 
