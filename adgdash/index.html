@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-color-mode="light" data-theme="light:light dark:dark spacing:spacing typography:typography shape:shape">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard kit</title>
+<script>
+  // Apply the saved theme before the page paints, so it never flashes.
+  (function () {
+    var pref = 'auto';
+    try { pref = localStorage.getItem('adgdash.theme') || 'auto'; } catch (e) {}
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-color-mode', dark ? 'dark' : 'light');
+  })();
+</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="adgdash.css">
+<!-- Visit counter: stats at spiiira.goatcounter.com -->
+<script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="app"><noscript><p style="padding: 2rem">This page needs JavaScript.</p></noscript></div>
+<div id="flags" class="flag-group" aria-live="polite"></div>
+<div id="live" class="visually-hidden" aria-live="polite"></div>
+<script src="icons.js"></script>
+<script src="adgdash.js"></script>
+</body>
+</html>
