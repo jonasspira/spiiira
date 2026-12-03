@@ -3,11 +3,11 @@
 published: false
 ---
 
-# adgdash
+# dashkit
 
 A dashboard starter kit built from the Atlassian Design System (ADS): real ADS
 tokens and icons, with plain HTML and CSS that copy the look of the Atlaskit
-React components. Served at www.spiiira.com/adgdash/.
+React components. Served at www.spiiira.com/dashkit/ (until 2026-12-03 it was /adgdash/).
 
 Jonas uses it to lay out dashboards for a knowledge-management project at work,
 then hands the result to an internal page builder. It exports an HTML snapshot
@@ -89,7 +89,7 @@ cd "$(mktemp -d)" && npm pack @atlaskit/tokens @atlaskit/icon && mkdir tokens ic
 Then, from the repository's top folder, with the folder that printed:
 
 ```bash
-node adgdash/tools/build-assets.mjs <that folder>/tokens/package <that folder>/icon/package
+node dashkit/tools/build-assets.mjs <that folder>/tokens/package <that folder>/icon/package
 ```
 
 It stops with an error listing any token that doesn't exist in the package.
@@ -106,7 +106,7 @@ few kilobytes and is harmless.
 python3 -m http.server 8765 --bind 127.0.0.1 --directory "$HOME/Projects/SPIIIRA Tools/spiiira"
 ```
 
-Then open `localhost:8765/adgdash/` in a browser.
+Then open `localhost:8765/dashkit/` in a browser.
 
 ## Checking a change
 

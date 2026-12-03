@@ -1,8 +1,8 @@
-// Regenerates adgdash/tokens.css and adgdash/icons.js from Atlassian's own
+// Regenerates dashkit/tokens.css and dashkit/icons.js from Atlassian's own
 // packages, keeping only the tokens and icons the page actually uses.
 //
 // Usage:
-//   node adgdash/tools/build-assets.mjs <@atlaskit/tokens folder> <@atlaskit/icon folder>
+//   node dashkit/tools/build-assets.mjs <@atlaskit/tokens folder> <@atlaskit/icon folder>
 //
 // Each folder is an unpacked package (the folder that holds its package.json),
 // for example from `npm pack @atlaskit/tokens` then `tar -xzf`.
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const [tokensDir, iconDir] = process.argv.slice(2);
 if (!tokensDir || !iconDir) {
-  console.error('Usage: node adgdash/tools/build-assets.mjs <@atlaskit/tokens folder> <@atlaskit/icon folder>');
+  console.error('Usage: node dashkit/tools/build-assets.mjs <@atlaskit/tokens folder> <@atlaskit/icon folder>');
   process.exit(1);
 }
 const version = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
