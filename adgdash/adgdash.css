@@ -89,6 +89,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-danger { background: var(--ds-background-danger-bold); color: var(--ds-text-inverse); }
 .btn-danger:hover { background: var(--ds-background-danger-bold-hovered); }
 .btn-danger:active { background: var(--ds-background-danger-bold-pressed); }
+/* Rovo appearance: black in light mode, white in dark. One per region. */
+.btn-rovo { background: var(--ds-rovo-background-brand-bold); color: var(--ds-text-inverse); }
+.btn-rovo::after { border-color: transparent; }
+.btn-rovo:hover { background: var(--ds-rovo-background-brand-bold-hovered); }
+.btn-rovo:active { background: var(--ds-rovo-background-brand-bold-pressed); }
 .btn[aria-pressed="true"] { background: var(--ds-background-selected); color: var(--ds-text-selected); }
 .btn[aria-pressed="true"]::after { border-color: var(--ds-border-selected); }
 .btn[aria-pressed="true"]:hover { background: var(--ds-background-selected-hovered); }
@@ -112,23 +117,45 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .link:hover { text-decoration: underline; }
 .link:active { color: var(--ds-link-pressed); }
 
-/* ---------- Lozenge ---------- */
+/* ---------- Lozenge (6 semantic and 10 accent appearances) ---------- */
 .lozenge {
-  display: inline-flex; align-items: center;
+  display: inline-flex; align-items: center; gap: var(--ds-space-050);
   height: 1.25rem; max-width: 100%;
-  padding: 0 var(--ds-space-050);
+  padding: var(--ds-space-025) var(--ds-space-050);
+  border: var(--ds-border-width) solid transparent;
   border-radius: var(--ds-radius-small);
   font: var(--ds-font-body-small);
   font-weight: var(--ds-font-weight-medium);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden;
+  vertical-align: middle;
   background: var(--ds-background-neutral);
   color: var(--ds-text);
 }
+.lozenge-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lozenge > .ads-icon { width: .75rem; height: .75rem; }
 .lozenge-success { background: var(--ds-background-success-subtler); color: var(--ds-text-success-bolder); }
-.lozenge-danger { background: var(--ds-background-danger-subtler); color: var(--ds-text-danger-bolder); }
 .lozenge-warning { background: var(--ds-background-warning-subtler); color: var(--ds-text-warning-bolder); }
+.lozenge-danger { background: var(--ds-background-danger-subtler); color: var(--ds-text-danger-bolder); }
 .lozenge-information { background: var(--ds-background-information-subtler); color: var(--ds-text-information-bolder); }
 .lozenge-discovery { background: var(--ds-background-discovery-subtler); color: var(--ds-text-discovery-bolder); }
+.lozenge-gray { background: var(--ds-background-accent-gray-subtlest); color: var(--ds-text-accent-gray-bolder); }
+.lozenge-red { background: var(--ds-background-accent-red-subtler); color: var(--ds-text-accent-red-bolder); }
+.lozenge-orange { background: var(--ds-background-accent-orange-subtler); color: var(--ds-text-accent-orange-bolder); }
+.lozenge-yellow { background: var(--ds-background-accent-yellow-subtler); color: var(--ds-text-accent-yellow-bolder); }
+.lozenge-lime { background: var(--ds-background-accent-lime-subtler); color: var(--ds-text-accent-lime-bolder); }
+.lozenge-green { background: var(--ds-background-accent-green-subtler); color: var(--ds-text-accent-green-bolder); }
+.lozenge-teal { background: var(--ds-background-accent-teal-subtler); color: var(--ds-text-accent-teal-bolder); }
+.lozenge-blue { background: var(--ds-background-accent-blue-subtler); color: var(--ds-text-accent-blue-bolder); }
+.lozenge-purple { background: var(--ds-background-accent-purple-subtler); color: var(--ds-text-accent-purple-bolder); }
+.lozenge-magenta { background: var(--ds-background-accent-magenta-subtler); color: var(--ds-text-accent-magenta-bolder); }
+/* Trailing metric: a Badge inside the lozenge, coloured to match. */
+.lozenge-has-metric { padding-block: 0; padding-inline-end: .0625rem; }
+.lozenge .badge { background: var(--ds-background-accent-gray-subtler); color: var(--ds-text); font-weight: var(--ds-font-weight-medium); }
+.lozenge-success .badge { background: var(--ds-background-success-subtle); color: var(--ds-text-success-bolder); }
+.lozenge-warning .badge { background: var(--ds-background-warning-bold); color: var(--ds-text-warning-bolder); }
+.lozenge-danger .badge { background: var(--ds-background-danger-subtle); color: var(--ds-text-danger-bolder); }
+.lozenge-information .badge { background: var(--ds-background-information-subtle); color: var(--ds-text-information-bolder); }
+.lozenge-discovery .badge { background: var(--ds-background-discovery-subtle); color: var(--ds-text-discovery-bolder); }
 
 /* ---------- Badge ---------- */
 .badge {
@@ -252,6 +279,56 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panel-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .panel-bare { padding: 0; border-color: transparent; background: transparent; }
 .panel-bare .section-message { flex: 1; }
+.panel-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-050) var(--ds-space-075); min-width: 0; }
+.panel-title-row .panel-title { min-width: 0; }
+.panel-status { display: inline-flex; max-width: 100%; }
+.info-btn { color: var(--ds-icon-subtle); }
+.panel-byline, .panel-source {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: var(--ds-space-050) var(--ds-space-075);
+  font: var(--ds-font-body-small);
+  color: var(--ds-text-subtlest);
+}
+.status-summary { display: flex; flex-wrap: wrap; gap: var(--ds-space-075); margin-bottom: var(--ds-space-150); }
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+  position: fixed; z-index: 800; pointer-events: none;
+  max-width: 15rem;
+  padding: var(--ds-space-050) var(--ds-space-075);
+  border-radius: var(--ds-radius-small);
+  background: var(--ds-background-neutral-bold);
+  color: var(--ds-text-inverse);
+  font: var(--ds-font-body-small);
+  overflow-wrap: break-word;
+}
+
+/* ---------- Skills tag (look-alike of the Atlassian-only SkillTag) ---------- */
+/* A slanted chip; the coloured slash on the left shows the skill's collection. */
+.skill-tag {
+  --skill: var(--ds-icon-subtle);
+  position: relative;
+  display: inline-flex; align-items: center; gap: var(--ds-space-050);
+  height: 1.5rem; max-width: 100%;
+  padding: 0 var(--ds-space-100) 0 var(--ds-space-150);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: var(--ds-background-neutral);
+  color: var(--ds-text-subtle);
+  font: var(--ds-font-body-small);
+  font-weight: var(--ds-font-weight-medium);
+}
+.skill-tag::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 3px;
+  width: 2px; background: var(--skill);
+  transform: skewX(-14deg);
+}
+.skill-tag > .ads-icon { width: .75rem; height: .75rem; color: var(--skill); }
+.skill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-teamwork { --skill: var(--ds-icon-accent-blue); }
+.skill-software { --skill: var(--ds-icon-accent-lime); }
+.skill-strategy { --skill: var(--ds-icon-accent-orange); }
+.skill-service { --skill: var(--ds-icon-accent-yellow); }
+.skill-product { --skill: var(--ds-icon-accent-purple); }
 
 /* ---------- Metric (MetricText) ---------- */
 .metric { display: grid; gap: var(--ds-space-050); }
@@ -272,7 +349,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .delta-flat { color: var(--ds-text-subtle); }
 
 /* ---------- Charts (no ADS chart component; ADS chart tokens) ---------- */
-.chart-figure { display: grid; gap: var(--ds-space-100); }
+.chart-figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-100); }
 .chart { position: relative; width: 100%; height: 12.5rem; border-radius: var(--ds-radius-small); }
 .chart svg { display: block; overflow: visible; }
 .grid-line { stroke: var(--ds-border); stroke-width: 1; }
@@ -586,6 +663,63 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panel.drop-y.drop-after::after { bottom: calc(-1 * var(--ds-space-100) - 2px); top: auto; left: 0; right: 0; width: auto; height: 2px; }
 .panel-text-edit { margin-top: var(--ds-space-100); }
 
+/* ---------- Rovo summary panel (public Rovo tokens; Atlassian AI answer pattern) ---------- */
+.rovo-sparkle { color: var(--ds-rovo-icon-purple); }
+.rovo { container-type: inline-size; display: grid; gap: var(--ds-space-200); }
+.rovo-tabs { margin-inline: calc(-1 * var(--ds-space-100)); }
+.rovo-tabs .tab { display: inline-flex; align-items: center; gap: var(--ds-space-075); }
+.rovo-tabs .tab .ads-icon { color: var(--ds-icon-subtle); }
+.rovo-tabs .tab[aria-selected="true"] .ads-icon { color: var(--ds-icon-selected); }
+.rovo-grid { display: grid; gap: var(--ds-space-250); }
+@container (min-width: 45rem) {
+  .rovo-grid { grid-template-columns: minmax(0, 1fr) minmax(15rem, 22rem); gap: var(--ds-space-400); }
+}
+.rovo-main { display: grid; align-content: start; gap: var(--ds-space-150); max-width: 72ch; }
+.rovo-lead { font: var(--ds-font-body-large); color: var(--ds-text); }
+.rovo-points { display: grid; gap: var(--ds-space-100); padding-inline-start: var(--ds-space-250); list-style: disc; color: var(--ds-text); }
+.rovo-points li::marker { color: var(--ds-icon-subtle); }
+.rovo-sources { display: grid; gap: var(--ds-space-150); }
+.rovo-source { display: flex; align-items: flex-start; gap: var(--ds-space-100); }
+.rovo-source > .ads-icon { margin-top: var(--ds-space-025); color: var(--ds-icon-subtle); }
+.rovo-source-meta { display: block; font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
+.rovo-side { display: grid; align-content: start; gap: var(--ds-space-100); }
+.rovo-side-title { font: var(--ds-font-heading-xxsmall); color: var(--ds-text-subtle); }
+.prompt-starters { display: grid; gap: var(--ds-space-075); justify-items: start; }
+.prompt-starter {
+  height: auto; min-height: 2rem; max-width: 100%;
+  padding-block: var(--ds-space-050);
+  justify-content: flex-start; text-align: start; white-space: normal;
+}
+.prompt-box { display: flex; align-items: center; gap: var(--ds-space-075); margin-top: var(--ds-space-050); }
+.prompt-box .textfield { flex: 1; min-width: 0; }
+.ai-footer {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: var(--ds-space-100);
+  padding-top: var(--ds-space-150);
+  border-top: var(--ds-border-width) solid var(--ds-border);
+}
+.ai-note { display: inline-flex; align-items: center; gap: var(--ds-space-075); font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
+.ai-note .ads-icon { color: var(--ds-icon-subtle); }
+.ai-actions { display: flex; gap: var(--ds-space-025); }
+.rovo-thinking { display: flex; align-items: center; gap: var(--ds-space-100); margin-bottom: var(--ds-space-050); color: var(--ds-text-subtle); }
+.rovo-thinking .ads-icon { color: var(--ds-rovo-icon-purple); animation: adgdash-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes adgdash-pulse { from { opacity: .4; } to { opacity: 1; } }
+
+/* Generative border while Rovo writes: hard-edged blue, purple, saffron and
+   lime segments (clockwise from the left) that turn around the panel. */
+@property --gb-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.panel { --gb-fill: var(--ds-surface); }
+.is-editing .panel { --gb-fill: var(--ds-surface-raised); }
+.panel.is-generating {
+  border: 2px solid transparent;
+  padding: calc(var(--ds-space-200) - 1px);
+  background:
+    linear-gradient(var(--gb-fill), var(--gb-fill)) padding-box,
+    conic-gradient(from calc(225deg + var(--gb-angle)), var(--ds-rovo-border-blue) 0 25%, var(--ds-rovo-border-purple) 0 50%, var(--ds-rovo-border-saffron) 0 75%, var(--ds-rovo-border-lime) 0) border-box;
+  animation: adgdash-generate 4s linear infinite;
+}
+@keyframes adgdash-generate { to { --gb-angle: 360deg; } }
+
 /* ---------- Footer ---------- */
 .page-footer { margin-top: var(--ds-space-400); font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
 
@@ -605,14 +739,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .flag-group { left: var(--ds-space-200); bottom: var(--ds-space-200); }
 }
 
+/* Reduced motion: nothing moves. The generative border stays, standing still. */
 @media (prefers-reduced-motion: reduce) {
-  .skel { animation: none; }
+  .skel, .panel.is-generating, .rovo-thinking .ads-icon { animation: none; }
   .btn { transition: none; }
 }
 
 /* ---------- Print / save as PDF ---------- */
 @media print {
-  [data-tool], .flag-group, .chart-tooltip, .menu { display: none !important; }
+  [data-tool], .flag-group, .chart-tooltip, .tooltip, .menu { display: none !important; }
   .page { max-width: none; padding: 0; }
   .panel { break-inside: avoid; box-shadow: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

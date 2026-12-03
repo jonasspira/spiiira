@@ -217,6 +217,50 @@
     return { type: 'progress', label, build(f) { return { value: DATASETS[metricKey].build(f).value, target, note }; } };
   }
 
+  // Rovo summary: an AI takeaway written from the other sample datasets, so it
+  // follows the filters. Rovo voice: the answer first, then the detail, no filler.
+  const rovoSummary = {
+    type: 'rovo', label: 'Dashboard summary',
+    build(f) {
+      const p = period(f.period);
+      const where = f.space === 'all' ? 'All spaces' : space(f.space).name;
+      const success = DATASETS.searchSuccess.build(f);
+      const fresh = DATASETS.fresh.build(f);
+      const zero = DATASETS.zeroResult.build(f);
+      const queue = DATASETS.reviewQueue.build(f);
+      const gaps = DATASETS.gapTerms.build(f).items;
+      const overdue = queue.rows.filter((r) => r.status === 'overdue');
+      const rose = success.value >= success.prev;
+      const pts = Math.round(Math.abs(success.value - success.prev));
+      const late = overdue.length ? `${overdue.length} ${overdue.length === 1 ? 'article is' : 'articles are'} overdue for review` : 'no articles are overdue for review';
+      const move = pts ? `${rose ? 'rose' : 'fell'} ${pts} ${pts === 1 ? 'point' : 'points'} to` : 'held at';
+      const lead = `Search success ${move} ${Math.round(success.value)}%, ${rose === !!overdue.length ? 'but' : 'and'} ${late}.`;
+      const points = [];
+      const short = Math.round(85 - fresh.value);
+      points.push(short > 0
+        ? `Review coverage is ${Math.round(fresh.value)}%, ${short} ${short === 1 ? 'point' : 'points'} short of the 85% target.`
+        : `Review coverage is ${Math.round(fresh.value)}%, above the 85% target.`);
+      points.push(gaps.length
+        ? `“${gaps[0].label}” is the top search with no results (${fmtNum(gaps[0].value)} searches). An article on it would close the biggest gap.`
+        : `${fmtNum(zero.value)} searches found nothing, and no single term stands out.`);
+      const oldest = queue.rows.slice().sort((a, b) => b.days - a.days)[0];
+      if (oldest) points.push(`“${oldest.title}” has gone longest without a review (${oldest.days} days). ${oldest.owner} owns it.`);
+      return {
+        lead, points,
+        sources: [
+          { name: 'Search analytics', icon: 'search', meta: `${p.name} · ${where} · ${fmtNum(zero.value)} searches with no results` },
+          { name: 'Review queue', icon: 'book-with-bookmark', meta: `${queue.rows.length} published articles · ${where}` },
+          { name: 'Content health report', icon: 'chart-bar', meta: `Review coverage and ratings · ${p.name}` },
+        ],
+        prompts: [
+          overdue.length ? 'Which overdue articles matter most?' : 'Which articles are due for review next?',
+          gaps.length ? `Draft an outline for “${gaps[0].label}”` : 'Where do people search most?',
+          `Why did search success ${rose ? 'rise' : 'fall'}?`,
+        ],
+      };
+    },
+  };
+
   const DATASETS = {
     articles: metricDS('Published articles', { base: 1284, fmt: 'number', unit: 'articles', good: 'up', move: 0.06, stock: true }),
     overdue: metricDS('Reviews overdue', { base: 96, fmt: 'number', unit: 'articles', good: 'down', move: 0.3, stock: true }),
@@ -235,7 +279,31 @@
     gapTerms,
     reviewCoverage: progressDS('Review coverage', 'fresh', 85, 'of articles reviewed in the last 90 days'),
     searchGoal: progressDS('Search success goal', 'searchSuccess', 80, 'of searches end with a click'),
+    rovoSummary,
     note: { type: 'message', label: 'Note', build: () => ({}) },
+  };
+
+  // What each number means, shown in the tooltip of the info button beside a
+  // panel title. Editable per panel.
+  const INFO = {
+    articles: 'Pages published in knowledge spaces, counted at the end of the period. Drafts and archived pages are left out.',
+    overdue: 'Published articles whose review date has passed and nobody has confirmed them since.',
+    contributors: 'People who created or edited at least one published article in the period.',
+    views: 'Times a published article was opened. Repeat views by the same person count once a day.',
+    zeroResult: 'Searches in knowledge spaces that returned no results.',
+    fresh: 'Share of published articles that an owner confirmed as accurate in the last 90 days.',
+    searchSuccess: 'Share of searches where the person opened a result within 30 seconds.',
+    helpful: 'Share of article ratings marked Helpful. Articles with no ratings are left out.',
+    searches: 'Every search in knowledge spaces, and the searches among them that returned nothing.',
+    viewsTrend: 'Times a published article was opened, per day or per week.',
+    successTrend: 'Share of searches where the person opened a result within 30 seconds, per day or per week.',
+    staleBySpace: 'Published articles that are overdue or due for review in the next 30 days.',
+    byType: 'Published articles, grouped by the content type set on each page.',
+    reviewQueue: 'Published articles with their last review date, overdue first.',
+    gapTerms: 'The most frequent searches that returned no results. Each one is a candidate for a new article.',
+    reviewCoverage: 'Share of published articles reviewed in the last 90 days, against the team target.',
+    searchGoal: 'Share of searches that end with a click on a result, against the team target.',
+    rovoSummary: 'Written by a Rovo skill from the numbers on this dashboard. Check the sources before acting on it.',
   };
 
   /* ---------- Panel types and their ADS components ---------- */
@@ -247,18 +315,48 @@
     list: { name: 'Ranked list', icon: 'list-bulleted', desc: 'Top items, each with an action', span: 4, ads: ['Heading', 'Badge', 'Button (default, compact)'] },
     progress: { name: 'Progress to target', icon: 'check-mark', desc: 'A value against a goal', span: 4, ads: ['Heading', 'MetricText (medium)', 'ProgressBar', 'Text'] },
     message: { name: 'Note', icon: 'status-information', desc: 'A message or explanation', span: 12, ads: ['SectionMessage (information)'] },
+    rovo: { name: 'Rovo summary', icon: 'ai-sparkle', desc: 'AI takeaway with sources and follow-ups', span: 12, ads: ['Heading', 'Icon (ai-sparkle)', 'Tabs', 'Text', 'Link', 'Badge', 'Button (default) with Icon (ai-chat) for prompt starters', 'Textfield', 'Button (Rovo appearance, icon-only, arrow-up): one per panel', 'Button (subtle, icon-only) with Tooltip for feedback and copy', 'SkillTag (@atlassian/rovo-platform-ui-components, Atlassian only)', 'Generative border while generating (Atlassian only)', 'Skeleton'] },
   };
   const SPANS = [[3, 'Quarter'], [4, 'Third'], [6, 'Half'], [8, 'Two-thirds'], [12, 'Full width']];
-  const STATES = [['normal', 'Normal'], ['loading', 'Loading'], ['empty', 'No results'], ['error', 'Error']];
+  const STATES = [['normal', 'Normal'], ['loading', 'Loading'], ['empty', 'No results'], ['error', 'Error'], ['generating', 'Generating']];
 
-  const P = (type, data, span, extra) => Object.assign({ id: uid(), type, data, span, title: DATASETS[data].label, state: 'normal' }, extra || {});
+  /* ---------- Panel extras: status lozenge, skills tag ---------- */
+  const APPEARANCES = [
+    ['neutral', 'Neutral'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger'], ['information', 'Information'], ['discovery', 'Discovery'],
+    ['gray', 'Gray'], ['red', 'Red'], ['orange', 'Orange'], ['yellow', 'Yellow'], ['lime', 'Lime'], ['green', 'Green'], ['teal', 'Teal'], ['blue', 'Blue'], ['purple', 'Purple'], ['magenta', 'Magenta'],
+  ];
+  const PANEL_STATUS = {
+    ontrack: ['On track', 'success', 'status-success'],
+    atrisk: ['At risk', 'warning', 'status-warning'],
+    offtrack: ['Off track', 'danger', 'status-error'],
+    inprogress: ['In progress', 'information', 'status-information'],
+    new: ['New', 'discovery', 'status-discovery'],
+  };
+  // Rovo skill collections and their colours (public Rovo skills tag guidance).
+  const SKILL_COLLECTIONS = [['neutral', 'Neutral'], ['teamwork', 'Teamwork (blue)'], ['software', 'Software (lime)'], ['strategy', 'Strategy (orange)'], ['service', 'Service (yellow)'], ['product', 'Product (purple)']];
+  const SKILL_ICONS = [['book-with-bookmark', 'Book'], ['search', 'Search'], ['chart-bar', 'Chart'], ['ai-generative-text-summary', 'Summary'], ['lightbulb', 'Idea'], ['ai-agent', 'Agent']];
+  const SKILLS = {
+    content: { name: 'audit-content-health', collection: 'teamwork', icon: 'book-with-bookmark' },
+    search: { name: 'analyze-search-gaps', collection: 'strategy', icon: 'search' },
+    summary: { name: 'summarize-dashboard', collection: 'neutral', icon: 'ai-generative-text-summary' },
+  };
+  const SEARCH_DATA = ['searches', 'successTrend', 'zeroResult', 'searchSuccess', 'searchGoal', 'gapTerms'];
+  const skillFor = (data) => Object.assign({}, data === 'rovoSummary' ? SKILLS.summary : SEARCH_DATA.indexOf(data) > -1 ? SKILLS.search : SKILLS.content);
+  const defaultSkill = (type, data) => (type === 'metric' || type === 'message' ? null : skillFor(data));
+
+  const P = (type, data, span, extra) => Object.assign({
+    id: uid(), type, data, span, title: DATASETS[data].label, state: 'normal',
+    info: type === 'message' ? '' : INFO[data] || '', status: type === 'progress' ? 'auto' : '', skill: defaultSkill(type, data),
+  }, extra || {});
   function seed() {
     return {
+      v: 2,
       active: 'overview',
       filters: Object.assign({}, DEFAULT_FILTERS),
       dashboards: [
         { id: 'overview', title: 'Overview', panels: [
           P('metric', 'articles', 3), P('metric', 'fresh', 3), P('metric', 'searchSuccess', 3), P('metric', 'zeroResult', 3),
+          P('rovo', 'rovoSummary', 12, { title: 'Summary' }),
           P('trend', 'searches', 8), P('list', 'gapTerms', 4),
           P('table', 'reviewQueue', 12),
         ] },
@@ -285,6 +383,22 @@
       if (s && Array.isArray(s.dashboards) && s.dashboards.length) {
         s.dashboards.forEach((d) => { d.panels = (d.panels || []).filter((p) => DATASETS[p.data] && TYPES[p.type]); });
         s.filters = Object.assign({}, DEFAULT_FILTERS, s.filters);
+        if (!(s.v >= 2)) {
+          // Layouts saved before version 2: add info text, status and skills,
+          // and put the Rovo summary on the Overview after its key numbers.
+          s.dashboards.forEach((d) => d.panels.forEach((p) => {
+            if (p.info == null) p.info = p.type === 'message' ? '' : INFO[p.data] || '';
+            if (p.status == null) p.status = p.type === 'progress' ? 'auto' : '';
+            if (p.skill === undefined) p.skill = defaultSkill(p.type, p.data);
+          }));
+          const ov = s.dashboards.find((d) => d.id === 'overview');
+          if (ov && !ov.panels.some((p) => p.type === 'rovo')) {
+            let at = 0;
+            while (at < ov.panels.length && ov.panels[at].type === 'metric') at++;
+            ov.panels.splice(at, 0, P('rovo', 'rovoSummary', 12, { title: 'Summary' }));
+          }
+          s.v = 2;
+        }
         return s;
       }
     } catch (e) { /* fall back to the template */ }
@@ -292,6 +406,7 @@
   }
   let S = load();
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+  save(); // keeps an upgraded older layout, so the upgrade runs only once
   const dash = () => S.dashboards.find((d) => d.id === S.active) || S.dashboards[0];
   const findPanel = (id) => dash().panels.find((p) => p.id === id);
   const VIEW = new Map(); // per panel, not saved: sorting, page, table view
@@ -323,6 +438,7 @@
   /* ---------- Render ---------- */
   function render() {
     const d = dash();
+    hideTip();
     DATA = new Map();
     d.panels.forEach((p) => DATA.set(p.id, DATASETS[p.data].build(S.filters)));
     app.innerHTML = `<div class="page${editing ? ' is-editing' : ''}">
@@ -352,11 +468,11 @@
     return `<header class="page-header" data-ads="PageHeader">
       <nav aria-label="Breadcrumbs"><ol class="breadcrumbs" data-ads="Breadcrumbs"><li><a href="#" data-act="noop">Knowledge</a></li><li><a href="#" data-act="noop">Dashboards</a></li></ol></nav>
       <div class="page-header-main">
-        <div class="page-title-row">${title}<span class="lozenge lozenge-information" data-ads="Lozenge (inprogress)">Sample data</span></div>
+        <div class="page-title-row">${title}${lozenge('Sample data', 'information')}</div>
         <div class="page-actions" data-tool>
           ${editing ? '' : `<button type="button" class="btn" data-act="edit">${icon('edit')}<span>Edit layout</span></button>`}
           <button type="button" class="btn" data-menu="export" aria-haspopup="menu" aria-expanded="false">${icon('download')}<span>Export</span>${icon('chevron-down')}</button>
-          <button type="button" class="btn btn-icon" data-menu="theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: ${themeName()}" title="Theme">${icon('theme')}</button>
+          <button type="button" class="btn btn-icon" data-menu="theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: ${themeName()}" data-tooltip="Theme">${icon('theme')}</button>
         </div>
       </div>
     </header>`;
@@ -400,26 +516,31 @@
 
   function panelHTML(p) {
     const data = DATA.get(p.id);
-    const state = loading ? 'loading' : (p.state || 'normal');
+    let state = loading ? 'loading' : (p.state || 'normal');
+    if (state === 'generating' && p.type !== 'rovo') state = 'loading';
     const v = view(p.id);
     const bare = p.type === 'message';
     let head = '';
     if (editing) {
       head = `<div class="panel-edit-head" data-tool>
-        <button type="button" class="btn btn-subtle btn-icon btn-compact drag-handle" aria-label="Drag to move ${esc(p.title)}" title="Drag to move">${icon('drag-handle-vertical')}</button>
+        <button type="button" class="btn btn-subtle btn-icon btn-compact drag-handle" aria-label="Drag to move ${esc(p.title)}" data-tooltip="Drag to move">${icon('drag-handle-vertical')}</button>
         <label class="visually-hidden" for="pt-${p.id}">Panel title</label>
         <input id="pt-${p.id}" class="textfield textfield-compact" data-input="panel-title" data-pid="${p.id}" value="${esc(p.title)}" maxlength="80">
-        <button type="button" class="btn btn-subtle btn-icon btn-compact" data-menu="panel" data-pid="${p.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(p.title)}">${icon('show-more-horizontal')}</button>
+        <button type="button" class="btn btn-subtle btn-icon btn-compact" data-menu="panel" data-pid="${p.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(p.title)}" data-tooltip="Panel actions">${icon('show-more-horizontal')}</button>
       </div>`;
     } else if (!bare) {
-      const desc = data && data.desc && state === 'normal' ? `<p class="panel-desc">${esc(data.desc)}</p>` : '';
+      const desc = p.type === 'rovo' ? bylineHTML(p, state)
+        : data && data.desc && state === 'normal' ? `<p class="panel-desc">${esc(data.desc)}</p>` : '';
       const toggle = (p.type === 'trend' || p.type === 'bar') && state === 'normal' && !isEmpty(p.type, data)
         ? `<button type="button" class="btn btn-subtle btn-compact" data-act="as-table" data-pid="${p.id}" aria-pressed="${v.asTable}">${icon('table')}<span>Table</span></button>` : '';
       const count = p.type === 'table' && state === 'normal' && data.rows.length ? `<span class="panel-desc">${data.rows.length} ${data.noun}</span>` : '';
-      head = `<div class="panel-head"><div class="panel-heading"><h2 class="panel-title" id="h-${p.id}" data-ads="Heading">${esc(p.title)}</h2>${desc}</div>${toggle}${count}</div>`;
+      const mark = p.type === 'rovo' ? icon('ai-sparkle', 'rovo-sparkle') : '';
+      const status = state === 'normal' ? statusHTML(statusOf(p, data)) : '';
+      head = `<div class="panel-head"><div class="panel-heading"><div class="panel-title-row">${mark}<h2 class="panel-title" id="h-${p.id}" data-ads="Heading">${esc(p.title)}</h2>${status}${infoHTML(p)}</div>${desc}</div>${toggle}${count}</div>`;
     }
     let body;
     if (state === 'loading') body = skeletonHTML(p.type);
+    else if (state === 'generating') body = generatingHTML(data);
     else if (state === 'error') body = errorHTML(p);
     else if (bare) body = RENDER.message(p);
     else if (state === 'empty' || isEmpty(p.type, data)) body = emptyHTML();
@@ -428,7 +549,49 @@
       body += `<div class="field panel-text-edit" data-tool><label class="field-label" for="pb-${p.id}">Text</label><textarea id="pb-${p.id}" class="textfield textarea" data-input="panel-body" data-pid="${p.id}" rows="3">${esc(p.body || '')}</textarea></div>`;
     }
     const label = !editing && !bare ? `aria-labelledby="h-${p.id}"` : `aria-label="${esc(p.title)}"`;
-    return `<section class="panel${bare ? ' panel-bare' : ''}" data-pid="${p.id}" data-type="${p.type}" data-span="${p.span}" data-ads="Box (panel)" ${label}>${head}<div class="panel-body">${body}</div></section>`;
+    const source = !bare && p.skill && p.type !== 'rovo' ? `<p class="panel-source"><span>Source</span>${skillTagHTML(p.skill)}</p>` : '';
+    return `<section class="panel${bare ? ' panel-bare' : ''}${state === 'generating' ? ' is-generating' : ''}" data-pid="${p.id}" data-type="${p.type}" data-span="${p.span}" data-ads="Box (panel)${state === 'generating' ? ' with generative border' : ''}" ${label}>${head}<div class="panel-body">${body}</div>${source}</section>`;
+  }
+
+  /* ---------- Lozenge, status, info button, skills tag ---------- */
+  function lozenge(text, appearance, o) {
+    o = o || {};
+    const a = APPEARANCES.some((x) => x[0] === appearance) ? appearance : 'neutral';
+    const metric = o.metric != null;
+    const props = [a].concat(o.icon ? ['iconBefore'] : [], metric ? ['trailing metric'] : []);
+    return `<span class="lozenge lozenge-${a}${metric ? ' lozenge-has-metric' : ''}" data-ads="Lozenge (${props.join(', ')})">${o.icon ? icon(o.icon) : ''}<span class="lozenge-text">${esc(text)}</span>${metric ? `<span class="badge" data-ads="Badge">${esc(o.metric)}</span>` : ''}</span>`;
+  }
+
+  // A panel's status lozenge: a preset, custom text, or (progress panels)
+  // worked out from the target.
+  function statusOf(p, data) {
+    if (p.status === 'custom') return p.statusText ? [p.statusText, p.statusAppearance || 'neutral', ''] : null;
+    if (p.status === 'auto') {
+      if (p.type !== 'progress' || !data || data.target == null) return null;
+      const gap = data.target - data.value;
+      return PANEL_STATUS[gap <= 0 ? 'ontrack' : gap <= 5 ? 'atrisk' : 'offtrack'];
+    }
+    return PANEL_STATUS[p.status] || null;
+  }
+  const statusHTML = (s) => (s ? `<span class="panel-status">${lozenge(s[0], s[1], { icon: s[2] })}</span>` : '');
+
+  function infoHTML(p) {
+    if (!p.info) return '';
+    return `<button type="button" class="btn btn-subtle btn-icon btn-compact info-btn" data-act="info" data-tooltip="${esc(p.info)}" aria-label="How ${esc(p.title)} is measured" aria-describedby="pi-${p.id}" data-ads="Button (subtle, icon-only) with Tooltip">${icon('information-circle')}</button><span class="visually-hidden" id="pi-${p.id}">${esc(p.info)}</span>`;
+  }
+
+  // Look-alike of the Atlassian-only SkillTag: a slanted chip whose coloured
+  // slash shows the skill's collection.
+  function skillTagHTML(s) {
+    const col = SKILL_COLLECTIONS.some((c) => c[0] === s.collection) ? s.collection : 'neutral';
+    return `<span class="skill-tag skill-${col}" data-ads="SkillTag (Atlassian only)">${icon(s.icon || 'ai-agent')}<span class="skill-label" data-tooltip-overflow>${esc(s.name || 'skill')}</span></span>`;
+  }
+
+  function bylineHTML(p, state) {
+    const who = p.skill ? skillTagHTML(p.skill) : '<span>Rovo</span>';
+    return state === 'generating'
+      ? `<p class="panel-byline">Writing with ${who}</p>`
+      : `<p class="panel-byline">Written by ${who} on ${fmtDay(TODAY)}</p>`;
   }
 
   const RENDER = {
@@ -471,22 +634,51 @@
         return `<th scope="col"${c.num ? ' class="num"' : ''}${ariaSort}><button type="button" class="th-sort" data-act="sort" data-pid="${p.id}" data-key="${c.key}">${esc(c.label)}${icon(active && sort.dir === 'desc' ? 'sort-descending' : 'sort-ascending')}</button></th>`;
       }).join('');
       const tr = (r) => `<tr>${d.columns.map((c) => `<td${c.num ? ' class="num"' : ''}>${cell(r, c)}</td>`).join('')}</tr>`;
-      return `<div class="table-wrap" data-ads="DynamicTable" tabindex="0" role="region" aria-label="${esc(p.title)}"><table class="dtable"><caption class="visually-hidden">${esc(p.title)}, sorted by ${esc(col.label)}, ${sort.dir === 'asc' ? 'ascending' : 'descending'}</caption><thead><tr>${th}</tr></thead><tbody>${slice.map(tr).join('')}</tbody></table></div>${pages > 1 ? paginationHTML(p, page, pages) : ''}`;
+      // Status counts as lozenges with a trailing metric, above the table.
+      const counts = d.columns.some((c) => c.kind === 'status')
+        ? `<ul class="status-summary" aria-label="${esc(cap(d.noun))} by status">${Object.keys(STATUS).map((k) => {
+          const n = d.rows.filter((r) => r.status === k).length;
+          return n ? `<li>${lozenge(STATUS[k][0], STATUS[k][1], { metric: n })}</li>` : '';
+        }).join('')}</ul>` : '';
+      return `${counts}<div class="table-wrap" data-ads="DynamicTable" tabindex="0" role="region" aria-label="${esc(p.title)}"><table class="dtable"><caption class="visually-hidden">${esc(p.title)}, sorted by ${esc(col.label)}, ${sort.dir === 'asc' ? 'ascending' : 'descending'}</caption><thead><tr>${th}</tr></thead><tbody>${slice.map(tr).join('')}</tbody></table></div>${pages > 1 ? paginationHTML(p, page, pages) : ''}`;
     },
     list(p, d) {
-      return `<ol class="rank-list">${d.items.map((it, i) => `<li class="rank-item"><span class="rank-num">${i + 1}</span><span class="rank-label">${esc(it.label)}</span><span class="badge" data-ads="Badge"><span class="visually-hidden">${fmtNum(it.value)} ${d.unit}</span><span aria-hidden="true">${fmtNum(it.value)}</span></span><button type="button" class="btn btn-compact" data-act="noop" data-ads="Button (default, compact)" aria-label="${esc(d.action)}: ${esc(it.label)}">${esc(d.action)}</button></li>`).join('')}</ol>`;
+      return `<ol class="rank-list">${d.items.map((it, i) => `<li class="rank-item"><span class="rank-num">${i + 1}</span><span class="rank-label" data-tooltip-overflow>${esc(it.label)}</span><span class="badge" data-ads="Badge"><span class="visually-hidden">${fmtNum(it.value)} ${d.unit}</span><span aria-hidden="true">${fmtNum(it.value)}</span></span><button type="button" class="btn btn-compact" data-act="noop" data-ads="Button (default, compact)" aria-label="${esc(d.action)}: ${esc(it.label)}">${esc(d.action)}</button></li>`).join('')}</ol>`;
     },
     progress(p, d) {
       const reached = d.value >= d.target;
       const gap = Math.max(1, Math.round(d.target - d.value));
       return `<div class="progress-block">
         <p class="metric-value"><span class="metric-number metric-number-medium" data-ads="MetricText (medium)">${fmtVal(d.value, 'pct')}</span><span class="metric-unit">${esc(d.note)}</span></p>
-        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.value)}" aria-label="${esc(p.title)}" data-ads="ProgressBar${reached ? ' (success)' : ''}"><span class="progress-fill${reached ? ' is-success' : ''}" style="width:${clamp(d.value, 0, 100).toFixed(1)}%"></span><span class="progress-mark" style="left:${d.target}%" title="Target ${d.target}%"></span></div>
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.value)}" aria-label="${esc(p.title)}" data-ads="ProgressBar${reached ? ' (success)' : ''}"><span class="progress-fill${reached ? ' is-success' : ''}" style="width:${clamp(d.value, 0, 100).toFixed(1)}%"></span><span class="progress-mark" style="left:${d.target}%" data-tooltip="Target ${d.target}%"></span></div>
         <p class="progress-note">${reached ? `Target of ${d.target}% reached` : `Target ${d.target}% · ${gap} ${gap === 1 ? 'point' : 'points'} to go`}</p>
       </div>`;
     },
     message(p) {
       return `<div class="section-message" data-ads="SectionMessage (information)">${icon('status-information')}<div class="sm-content"><h2 class="sm-title">${esc(p.title)}</h2><p class="sm-body">${esc(p.body || '')}</p></div></div>`;
+    },
+    // Rovo summary, laid out like the Atlassian AI answer card: Summary and
+    // Sources tabs, prompt starters, one Rovo button, and the AI footer.
+    rovo(p, d, v) {
+      const tab = v.rovoTab === 'sources' ? 'sources' : 'summary';
+      const tabs = [['summary', 'Summary', 'ai-generative-text-summary'], ['sources', 'Sources', 'link']];
+      const tablist = `<div class="tablist rovo-tabs" role="tablist" aria-label="${esc(p.title)}" data-ads="Tabs">${tabs.map(([k, l, ic]) => `<button type="button" class="tab" role="tab" id="rt-${p.id}-${k}" aria-selected="${k === tab}" aria-controls="rp-${p.id}" tabindex="${k === tab ? 0 : -1}" data-act="rovo-tab" data-pid="${p.id}" data-tab="${k}">${icon(ic)}<span>${l}</span>${k === 'sources' ? `<span class="badge" data-ads="Badge">${d.sources.length}</span>` : ''}</button>`).join('')}</div>`;
+      const main = tab === 'sources'
+        ? `<ul class="rovo-sources">${d.sources.map((s) => `<li class="rovo-source">${icon(s.icon)}<span><a class="link" href="#" data-act="noop" data-ads="Link">${esc(s.name)}</a><span class="rovo-source-meta">${esc(s.meta)}</span></span></li>`).join('')}</ul>`
+        : `<p class="rovo-lead">${esc(d.lead)}</p><ul class="rovo-points">${d.points.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+      const fb = (val, label, ic) => `<button type="button" class="btn btn-subtle btn-icon btn-compact" data-act="feedback" data-pid="${p.id}" data-value="${val}" aria-pressed="${v.feedback === val}" aria-label="${label}" data-tooltip="${label}">${icon(ic)}</button>`;
+      return `<div class="rovo" data-ads="Rovo summary (Atlassian AI answer pattern)">
+        ${tablist}
+        <div class="rovo-grid">
+          <div class="rovo-main" role="tabpanel" id="rp-${p.id}" aria-labelledby="rt-${p.id}-${tab}">${main}</div>
+          <div class="rovo-side">
+            <h3 class="rovo-side-title">Ask a follow-up</h3>
+            <ul class="prompt-starters">${d.prompts.map((q) => `<li><button type="button" class="btn prompt-starter" data-act="rovo-starter" data-pid="${p.id}" data-prompt="${esc(q)}" data-ads="Button (default) with Icon (ai-chat)">${icon('ai-chat')}<span>${esc(q)}</span></button></li>`).join('')}</ul>
+            <form class="prompt-box" data-pid="${p.id}" data-ads="Textfield with Button (Rovo appearance, icon-only)"><label class="visually-hidden" for="rq-${p.id}">Ask Rovo about this dashboard</label><input id="rq-${p.id}" class="textfield" data-input="rovo-q" data-pid="${p.id}" placeholder="Ask about this dashboard" value="${esc(v.q || '')}" autocomplete="off"><button type="submit" class="btn btn-rovo btn-icon" aria-label="Send" data-tooltip="Send">${icon('arrow-up')}</button></form>
+          </div>
+        </div>
+        <div class="ai-footer"><p class="ai-note">${icon('information-circle')}<span>Uses AI. Verify results.</span></p><div class="ai-actions">${fb('up', 'Helpful', 'thumbs-up')}${fb('down', 'Not helpful', 'thumbs-down')}<button type="button" class="btn btn-subtle btn-icon btn-compact" data-act="copy-summary" data-pid="${p.id}" aria-label="Copy summary" data-tooltip="Copy summary">${icon('copy')}</button></div></div>
+      </div>`;
     },
   };
 
@@ -505,7 +697,7 @@
       const initials = v.split(' ').map((w) => w[0]).join('').slice(0, 2);
       return `<span class="person"><span class="avatar" style="background:${bg};color:${fg}" aria-hidden="true" data-ads="Avatar (small)">${esc(initials)}</span>${esc(v)}</span>`;
     }
-    if (c.kind === 'status') { const s = STATUS[v]; return `<span class="lozenge lozenge-${s[1]}" data-ads="Lozenge">${s[0]}</span>`; }
+    if (c.kind === 'status') return lozenge(STATUS[v][0], STATUS[v][1]);
     if (c.kind === 'days') return `${v} days ago`;
     if (c.kind === 'number') return fmtNum(v);
     return esc(v);
@@ -517,9 +709,9 @@
       nums.push(`<button type="button" class="page-btn" data-act="page" data-pid="${p.id}" data-page="${n}"${n === page ? ' aria-current="page"' : ''} aria-label="Page ${n}">${n}</button>`);
     }
     return `<nav class="pagination" aria-label="${esc(p.title)} pages" data-ads="Pagination">
-      <button type="button" class="page-btn" data-act="page" data-pid="${p.id}" data-page="${page - 1}" aria-label="Previous page"${page === 1 ? ' disabled' : ''}>${icon('chevron-left')}</button>
+      <button type="button" class="page-btn" data-act="page" data-pid="${p.id}" data-page="${page - 1}" aria-label="Previous page" data-tooltip="Previous page"${page === 1 ? ' disabled' : ''}>${icon('chevron-left')}</button>
       ${nums.join('')}
-      <button type="button" class="page-btn" data-act="page" data-pid="${p.id}" data-page="${page + 1}" aria-label="Next page"${page === pages ? ' disabled' : ''}>${icon('chevron-right')}</button>
+      <button type="button" class="page-btn" data-act="page" data-pid="${p.id}" data-page="${page + 1}" aria-label="Next page" data-tooltip="Next page"${page === pages ? ' disabled' : ''}>${icon('chevron-right')}</button>
     </nav>`;
   }
 
@@ -556,8 +748,17 @@
       list: rows(6, '1.25rem'),
       progress: s('35%', '1.5rem') + s('100%', '6px') + s('50%', '.75rem'),
       message: s('100%', '4rem'),
+      rovo: s('70%', '1.25rem') + rows(3, '.75rem', ['92%', '84%', '60%']),
     }[type];
     return `<div class="skel-stack" aria-busy="true" data-ads="Skeleton"><span class="visually-hidden">Loading</span>${inner}</div>`;
+  }
+
+  // Rovo summary while it's being written: generative border on the panel
+  // (CSS), a status line and skeleton lines inside.
+  function generatingHTML(d) {
+    const s = (w) => `<span class="skel" style="width:${w};height:.75rem"></span>`;
+    const n = d && d.sources ? d.sources.length : 3;
+    return `<div class="skel-stack rovo-generating" aria-busy="true" data-ads="Skeleton"><p class="rovo-thinking" role="status">${icon('ai-sparkle')}<span>Reading ${n} sources</span></p>${s('92%')}${s('84%')}${s('60%')}</div>`;
   }
 
   function errorHTML(p) {
@@ -694,6 +895,81 @@
   });
   app.addEventListener('pointerleave', () => { tip.hidden = true; });
 
+  /* ---------- Tooltip (ADS Tooltip) ---------- */
+  // One shared tooltip. An element with data-tooltip shows that text on hover
+  // or keyboard focus after 300 ms, below the element (above when there's no
+  // room). data-tooltip-overflow shows an element's own text, only when it's
+  // cut off. Escape, a click or scrolling hides it.
+  const tooltip = document.createElement('div');
+  tooltip.className = 'tooltip';
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.setAttribute('data-ads', 'Tooltip');
+  tooltip.hidden = true;
+  document.body.appendChild(tooltip);
+  const TIP = '[data-tooltip], [data-tooltip-overflow]';
+  let tipEl = null;
+  let tipTimer = 0;
+  function tipText(el) {
+    if (el.hasAttribute('data-tooltip-overflow')) return el.scrollWidth > el.clientWidth + 1 ? el.textContent.trim() : '';
+    return el.getAttribute('data-tooltip') || '';
+  }
+  function showTip(el) {
+    const text = el.isConnected ? tipText(el) : '';
+    if (!text) { tooltip.hidden = true; return; }
+    const host = el.closest('dialog[open]') || document.body; // a modal sits above the page
+    if (tooltip.parentNode !== host) host.appendChild(tooltip);
+    tooltip.textContent = text;
+    tooltip.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = tooltip.offsetWidth;
+    const h = tooltip.offsetHeight;
+    let top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8 && r.top - h - 8 > 8) top = r.top - h - 8;
+    tooltip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8)) + 'px';
+    tooltip.style.top = top + 'px';
+  }
+  function queueTip(el) {
+    if (tipEl === el) return;
+    hideTip();
+    tipEl = el;
+    tipTimer = setTimeout(() => showTip(el), 300);
+  }
+  function showTipNow(el) { hideTip(); tipEl = el; showTip(el); }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    tipEl = null;
+    tooltip.hidden = true;
+  }
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const t = e.target.closest && e.target.closest(TIP);
+    if (t) queueTip(t);
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (tipEl && tipEl.contains(e.target) && !(e.relatedTarget && tipEl.contains(e.relatedTarget))) hideTip();
+  });
+  document.addEventListener('focusin', (e) => {
+    const t = e.target.closest && e.target.closest(TIP);
+    if (t && e.target.matches(':focus-visible')) queueTip(t);
+  });
+  document.addEventListener('focusout', (e) => { if (tipEl && tipEl.contains(e.target)) hideTip(); });
+  document.addEventListener('pointerdown', hideTip, true);
+  window.addEventListener('scroll', hideTip, true);
+
+  // Redraw one panel in place (keeps the rest of the page as it is).
+  function rerenderPanel(id) {
+    const el = $(`.panel[data-pid="${id}"]`, app);
+    const p = findPanel(id);
+    if (!el || !p) { render(); return; }
+    hideTip();
+    el.outerHTML = panelHTML(p);
+    if (pendingFocus) {
+      const f = $(pendingFocus);
+      if (f) f.focus();
+      pendingFocus = null;
+    }
+  }
+
   /* ---------- Dropdown menus ---------- */
   let menu = null;
   function openMenu(trigger, items) {
@@ -829,61 +1105,132 @@
   function openPanelDialog(pid, opener) {
     const existing = pid ? findPanel(pid) : null;
     const returnTo = opener || (pid ? $(`[data-menu="panel"][data-pid="${pid}"]`) : null);
-    const draft = existing ? Object.assign({}, existing) : { type: 'metric', data: 'articles', span: 3, title: DATASETS.articles.label, state: 'normal', body: '' };
+    const draft = existing ? Object.assign({}, existing) : { type: 'metric', data: 'articles', span: 3, title: DATASETS.articles.label, state: 'normal', body: '', info: INFO.articles, status: '', skill: null };
+    const opts = (list) => list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    const select = (id, name, inner) => `<span class="select-wrap"><select id="${id}" class="select" name="${name}">${inner}</select>${icon('chevron-down')}</span>`;
     const dlg = document.createElement('dialog');
     dlg.className = 'modal';
     dlg.setAttribute('aria-labelledby', 'pd-heading');
     dlg.setAttribute('data-ads', 'ModalDialog');
     dlg.innerHTML = `<form class="modal-form" novalidate>
-      <div class="modal-header"><h2 class="modal-title" id="pd-heading">${existing ? 'Edit panel' : 'Add a panel'}</h2><button type="button" class="btn btn-subtle btn-icon" data-close aria-label="Close">${icon('cross')}</button></div>
+      <div class="modal-header"><h2 class="modal-title" id="pd-heading">${existing ? 'Edit panel' : 'Add a panel'}</h2><button type="button" class="btn btn-subtle btn-icon" data-close aria-label="Close" data-tooltip="Close">${icon('cross')}</button></div>
       <div class="modal-body">
         <fieldset><legend class="field-label">Type</legend><div class="type-grid">${Object.keys(TYPES).map((k) => `<label class="type-card"><input type="radio" name="ptype" value="${k}"${k === draft.type ? ' checked' : ''}>${icon(TYPES[k].icon)}<span class="type-name">${TYPES[k].name}</span><span class="type-desc">${TYPES[k].desc}</span></label>`).join('')}</div></fieldset>
         <div class="field-row">
-          <div class="field"><label class="field-label" for="pd-data">Data</label><span class="select-wrap"><select id="pd-data" class="select" name="pdata"></select>${icon('chevron-down')}</span></div>
-          <div class="field"><label class="field-label" for="pd-span">Width</label><span class="select-wrap"><select id="pd-span" class="select" name="pspan">${SPANS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>${icon('chevron-down')}</span></div>
+          <div class="field"><label class="field-label" for="pd-data">Data</label>${select('pd-data', 'pdata', '')}</div>
+          <div class="field"><label class="field-label" for="pd-span">Width</label>${select('pd-span', 'pspan', opts(SPANS))}</div>
         </div>
         <div class="field"><label class="field-label" for="pd-title">Title</label><input id="pd-title" class="textfield" name="ptitle" maxlength="80"></div>
         <div class="field" data-only="message"><label class="field-label" for="pd-body">Text</label><textarea id="pd-body" class="textfield textarea" name="pbody" rows="3"></textarea></div>
-        <div class="field"><label class="field-label" for="pd-state">Preview state</label><span class="select-wrap"><select id="pd-state" class="select" name="pstate">${STATES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>${icon('chevron-down')}</span><p class="field-help">Shows how the panel looks while loading, with no results, or when its data fails. The snapshot exports whichever state is showing.</p></div>
+        <div class="field-row" data-not="message">
+          <div class="field"><label class="field-label" for="pd-status">Status</label>${select('pd-status', 'pstatus', '')}</div>
+          <div class="field" data-custom-status><label class="field-label" for="pd-status-text">Status text</label><input id="pd-status-text" class="textfield" name="pstatustext" maxlength="24"></div>
+          <div class="field" data-custom-status><label class="field-label" for="pd-status-color">Colour</label>${select('pd-status-color', 'pstatuscolor', opts(APPEARANCES))}</div>
+        </div>
+        <p class="field-help status-preview" data-not="message" data-status-preview aria-live="polite"></p>
+        <div class="field" data-not="message"><label class="field-label" for="pd-info">How it’s measured</label><textarea id="pd-info" class="textfield textarea" name="pinfo" rows="2" maxlength="240" aria-describedby="pd-info-help"></textarea><p class="field-help" id="pd-info-help">Shows in a tooltip on the information button beside the title. Leave it empty to hide the button.</p></div>
+        <div class="field-row" data-not="message">
+          <div class="field"><label class="field-label" for="pd-skill">Skill</label>${select('pd-skill', 'pskill', opts([['', 'None']].concat(SKILL_COLLECTIONS)))}</div>
+          <div class="field" data-skill><label class="field-label" for="pd-skill-name">Skill name</label><input id="pd-skill-name" class="textfield" name="pskillname" maxlength="40" spellcheck="false"></div>
+          <div class="field" data-skill><label class="field-label" for="pd-skill-icon">Skill icon</label>${select('pd-skill-icon', 'pskillicon', opts(SKILL_ICONS))}</div>
+        </div>
+        <p class="field-help" data-not="message">The skill that produces this panel’s data, shown as a skills tag on the panel. The colour follows the skill’s collection.</p>
+        <div class="field"><label class="field-label" for="pd-state">Preview state</label>${select('pd-state', 'pstate', '')}<p class="field-help">Shows how the panel looks while loading, with no results, when its data fails, or (Rovo summary) while Rovo writes it. The snapshot exports whichever state is showing.</p></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-subtle" data-close>Cancel</button><button type="submit" class="btn btn-primary">${existing ? 'Save' : 'Add panel'}</button></div>
     </form>`;
     document.body.appendChild(dlg);
     const form = dlg.querySelector('form');
     const F = (n) => form.elements.namedItem(n);
-    const fillData = (type, keep) => {
-      const opts = Object.keys(DATASETS).filter((k) => DATASETS[k].type === type);
-      F('pdata').innerHTML = opts.map((k) => `<option value="${k}">${esc(DATASETS[k].label)}</option>`).join('');
-      F('pdata').value = keep && opts.indexOf(keep) > -1 ? keep : opts[0];
+    const fill = (name, list, keep, fallback) => {
+      F(name).innerHTML = opts(list);
+      F(name).value = list.some((o) => o[0] === keep) ? keep : fallback;
     };
-    const sync = () => { dlg.querySelector('[data-only="message"]').hidden = F('ptype').value !== 'message'; };
+    const fillData = (type, keep) => {
+      const keys = Object.keys(DATASETS).filter((k) => DATASETS[k].type === type);
+      fill('pdata', keys.map((k) => [k, DATASETS[k].label]), keep, keys[0]);
+    };
+    const statusList = (type) => [['', 'None']].concat(
+      Object.keys(PANEL_STATUS).map((k) => [k, PANEL_STATUS[k][0]]),
+      type === 'progress' ? [['auto', 'Automatic, from the target']] : [],
+      [['custom', 'Custom…']]);
+    const fillTypeLists = (type, status, state) => {
+      fill('pstatus', statusList(type), status, '');
+      fill('pstate', STATES.filter((s) => s[0] !== 'generating' || type === 'rovo'), state, 'normal');
+    };
+    const setSkill = (s) => {
+      F('pskill').value = s ? s.collection : '';
+      F('pskillname').value = s ? s.name : '';
+      F('pskillicon').value = s && SKILL_ICONS.some((o) => o[0] === s.icon) ? s.icon : SKILL_ICONS[0][0];
+    };
+    const preview = () => {
+      const st = F('pstatus').value;
+      const text = F('pstatustext').value.trim();
+      const s = st === 'custom' ? (text ? [text, F('pstatuscolor').value, ''] : null) : PANEL_STATUS[st];
+      dlg.querySelector('[data-status-preview]').innerHTML = st === 'auto'
+        ? 'On track at or above the target, At risk within 5 points, Off track below that.'
+        : s ? `Preview: ${lozenge(s[0], s[1], { icon: s[2] })}` : st === 'custom' ? 'Type the status text.' : 'An optional lozenge beside the title.';
+    };
+    const sync = () => {
+      const type = F('ptype').value;
+      dlg.querySelector('[data-only="message"]').hidden = type !== 'message';
+      $$('[data-not="message"]', dlg).forEach((n) => { n.hidden = type === 'message'; });
+      $$('[data-custom-status]', dlg).forEach((n) => { n.hidden = F('pstatus').value !== 'custom'; });
+      $$('[data-skill]', dlg).forEach((n) => { n.hidden = !F('pskill').value; });
+      preview();
+    };
     fillData(draft.type, draft.data);
+    fillTypeLists(draft.type, draft.status || '', draft.state || 'normal');
     F('pspan').value = String(draft.span);
     F('ptitle').value = draft.title;
     F('pbody').value = draft.body || '';
-    F('pstate').value = draft.state || 'normal';
+    F('pinfo').value = draft.info || '';
+    F('pstatustext').value = draft.statusText || '';
+    F('pstatuscolor').value = draft.statusAppearance || 'neutral';
+    setSkill(draft.skill);
     sync();
     let titleTouched = !!existing;
+    let infoTouched = !!existing;
+    let skillTouched = !!existing;
     F('ptitle').addEventListener('input', () => { titleTouched = true; });
+    F('pinfo').addEventListener('input', () => { infoTouched = true; });
+    F('pstatustext').addEventListener('input', preview);
     form.addEventListener('change', (e) => {
       const name = e.target.name;
       if (name === 'ptype') {
         fillData(e.target.value);
+        fillTypeLists(e.target.value, F('pstatus').value, F('pstate').value);
         if (!existing) F('pspan').value = String(TYPES[e.target.value].span);
-        sync();
       }
-      if ((name === 'ptype' || name === 'pdata') && !titleTouched) F('ptitle').value = DATASETS[F('pdata').value].label;
+      if (name === 'pskill' || name === 'pskillname' || name === 'pskillicon') {
+        skillTouched = true;
+        if (name === 'pskill' && F('pskill').value && !F('pskillname').value.trim()) F('pskillname').value = skillFor(F('pdata').value).name;
+      }
+      if (name === 'ptype' || name === 'pdata') {
+        if (!titleTouched) F('ptitle').value = DATASETS[F('pdata').value].label;
+        if (!infoTouched) F('pinfo').value = INFO[F('pdata').value] || '';
+        if (!skillTouched) setSkill(defaultSkill(F('ptype').value, F('pdata').value));
+      }
+      sync();
     });
     dlg.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) dlg.close(); });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      const type = F('ptype').value;
+      const data = F('pdata').value;
+      const note = type === 'message';
       const values = {
-        type: F('ptype').value,
-        data: F('pdata').value,
+        type,
+        data,
         span: +F('pspan').value,
-        title: F('ptitle').value.trim() || DATASETS[F('pdata').value].label,
+        title: F('ptitle').value.trim() || DATASETS[data].label,
         state: F('pstate').value,
         body: F('pbody').value,
+        info: note ? '' : F('pinfo').value.trim(),
+        status: note ? '' : F('pstatus').value,
+        statusText: F('pstatustext').value.trim(),
+        statusAppearance: F('pstatuscolor').value,
+        skill: note || !F('pskill').value ? null : { name: F('pskillname').value.trim() || skillFor(data).name, collection: F('pskill').value, icon: F('pskillicon').value },
       };
       let id;
       if (existing) { Object.assign(existing, values); id = existing.id; } else { id = uid(); dash().panels.push(Object.assign({ id }, values)); }
@@ -912,7 +1259,7 @@
     el.className = 'flag' + (o.tone ? ' flag-' + o.tone : '');
     el.setAttribute('data-ads', 'Flag');
     const ic = o.tone === 'error' ? 'status-error' : o.tone === 'info' ? 'status-information' : 'status-success';
-    el.innerHTML = `${icon(ic)}<div class="flag-body"><p class="flag-title">${esc(title)}</p>${o.desc ? `<p class="flag-desc">${esc(o.desc)}</p>` : ''}${o.actions ? `<div class="flag-actions">${o.actions.map((a, i) => `<button type="button" class="flag-action" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}</div><button type="button" class="btn btn-subtle btn-icon btn-compact" data-dismiss aria-label="Dismiss">${icon('cross')}</button>`;
+    el.innerHTML = `${icon(ic)}<div class="flag-body"><p class="flag-title">${esc(title)}</p>${o.desc ? `<p class="flag-desc">${esc(o.desc)}</p>` : ''}${o.actions ? `<div class="flag-actions">${o.actions.map((a, i) => `<button type="button" class="flag-action" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}</div><button type="button" class="btn btn-subtle btn-icon btn-compact" data-dismiss aria-label="Dismiss" data-tooltip="Dismiss">${icon('cross')}</button>`;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -947,7 +1294,9 @@
     const d = dash();
     const page = $('.page').cloneNode(true);
     $$('[data-tool], .chart-tooltip, .crosshair-g', page).forEach((n) => n.remove());
-    const strip = ['data-act', 'data-menu', 'data-pid', 'data-filter', 'data-input', 'data-chart', 'data-id', 'data-key', 'data-page', 'data-tip', 'aria-expanded', 'aria-haspopup', 'aria-roledescription'];
+    // Tooltips become data-ads-tooltip: "wrap this in an ADS Tooltip with this text".
+    $$('[data-tooltip]', page).forEach((n) => { n.setAttribute('data-ads-tooltip', n.getAttribute('data-tooltip')); });
+    const strip = ['data-act', 'data-menu', 'data-pid', 'data-filter', 'data-input', 'data-chart', 'data-id', 'data-key', 'data-page', 'data-tip', 'data-tab', 'data-prompt', 'data-value', 'data-tooltip', 'data-tooltip-overflow', 'aria-expanded', 'aria-haspopup', 'aria-roledescription'];
     $$('*', page).forEach((n) => strip.forEach((a) => n.removeAttribute(a)));
     $$('.chart', page).forEach((n) => {
       n.removeAttribute('tabindex');
@@ -970,6 +1319,10 @@
   Plain HTML and CSS, no JavaScript. Every style value is an Atlassian Design
   System token (--ds-*). data-ads attributes name the ADS component each
   element mirrors. Tokens: ${KIT.tokens}. Icons: ${KIT.icons}.
+  data-ads-tooltip marks an element that gets an ADS Tooltip; its value is
+  the tooltip text (position bottom).
+  The skills tag and the generative border are look-alikes of Atlassian-only
+  Rovo components, drawn from public Rovo tokens. Use the real ones.
   All numbers are sample data.
   For dark mode, set data-color-mode="dark" on the html element.
 -->
@@ -1040,20 +1393,33 @@ ${page.outerHTML}
     return d;
   }
 
+  function statusSpec(p) {
+    const s = statusOf(p, DATASETS[p.data].build(S.filters));
+    if (!s) return null;
+    const out = { component: 'Lozenge', label: s[0], appearance: s[1], iconBefore: s[2] || null };
+    if (p.status === 'auto') out.rule = 'On track at or above the target, At risk within 5 points, Off track below that';
+    return out;
+  }
+
   function specJSON() {
     const d = dash();
     return JSON.stringify({
-      schema: 'adgdash/1',
+      schema: 'adgdash/2',
       generated: new Date().toISOString(),
       note: 'All values are sample data. Replace each panel’s data source before building the page.',
       designSystem: {
         tokens: KIT.tokens,
         icons: KIT.icons,
         htmlAttributes: { 'data-color-mode': 'light or dark', 'data-theme': 'light:light dark:dark spacing:spacing typography:typography shape:shape' },
+        conventions: {
+          'data-ads': 'Names the ADS component each element mirrors.',
+          'data-ads-tooltip': 'In the HTML snapshot: wrap this element in an ADS Tooltip with this text (position bottom).',
+          atlassianOnly: 'SkillTag (@atlassian/rovo-platform-ui-components) and the Rovo generative border are Atlassian-only. The kit draws look-alikes from public Rovo tokens; build with the real components.',
+        },
       },
       page: {
         title: d.title,
-        components: ['PageHeader', 'Breadcrumbs', 'Heading (large)', 'Lozenge', 'Tabs', 'Select', 'Button (subtle)'],
+        components: ['PageHeader', 'Breadcrumbs', 'Heading (large)', 'Lozenge', 'Tabs', 'Select', 'Button (subtle)', 'Tooltip'],
         dashboards: S.dashboards.map((x) => x.title),
         filters: [
           { id: 'period', label: 'Period', component: 'Select', options: PERIODS.map((x) => x.name), value: period(S.filters.period).name },
@@ -1075,7 +1441,11 @@ ${page.outerHTML}
         width: (SPANS.find((s) => s[0] === p.span) || [0, ''])[1],
         dataSource: p.data,
         adsComponents: TYPES[p.type].ads,
-        states: { loading: 'Skeleton', empty: 'EmptyState', error: 'SectionMessage (error) with a Try again button' },
+        status: statusSpec(p),
+        info: p.info ? { text: p.info, component: 'Button (subtle, icon-only, information-circle) with Tooltip, beside the title' } : null,
+        skill: p.skill ? Object.assign({ component: 'SkillTag (@atlassian/rovo-platform-ui-components, Atlassian only)', placement: p.type === 'rovo' ? 'byline under the title' : 'source line under the panel' }, p.skill) : null,
+        states: Object.assign({ loading: 'Skeleton', empty: 'EmptyState', error: 'SectionMessage (error) with a Try again button' },
+          p.type === 'rovo' ? { generating: 'Generative border around the panel (Atlassian only; still border, no motion, under reduced motion), Skeleton inside' } : {}),
         previewState: p.state || 'normal',
       }, p.type === 'message' ? { text: p.body || '' } : { sampleData: sampleFor(p) })),
     }, null, 2);
@@ -1179,9 +1549,51 @@ ${page.outerHTML}
         setTimeout(() => { p.state = 'normal'; save(); render(); }, 700);
         break;
       }
+      case 'info':
+        // Click or tap opens the tooltip straight away (hover and focus wait 300 ms).
+        showTipNow(a);
+        break;
+      case 'rovo-tab':
+        view(pid).rovoTab = a.dataset.tab;
+        pendingFocus = `#rt-${pid}-${a.dataset.tab}`;
+        rerenderPanel(pid);
+        break;
+      case 'rovo-starter': {
+        const input = $(`#rq-${pid}`);
+        if (!input) break;
+        input.value = a.dataset.prompt;
+        view(pid).q = input.value;
+        input.focus();
+        break;
+      }
+      case 'feedback': {
+        const v = view(pid);
+        v.feedback = v.feedback === a.dataset.value ? null : a.dataset.value;
+        $$(`[data-act="feedback"][data-pid="${pid}"]`, app).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === v.feedback)));
+        announce(v.feedback ? `Marked as ${v.feedback === 'up' ? 'helpful' : 'not helpful'}` : 'Feedback removed');
+        break;
+      }
+      case 'copy-summary': {
+        const d = DATA.get(pid);
+        if (!d || !d.points) break;
+        const text = [d.lead].concat(d.points.map((t) => `- ${t}`)).join('\n');
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('clipboard')))
+          .then(() => flag('Summary copied'), () => flag('Couldn’t copy', { tone: 'error', desc: 'The browser blocked the clipboard.' }));
+        break;
+      }
       default:
         break;
     }
+  });
+
+  // The Rovo prompt box is a mock-up: it explains itself instead of sending.
+  app.addEventListener('submit', (e) => {
+    const f = e.target.closest('.prompt-box');
+    if (!f) return;
+    e.preventDefault();
+    const input = f.querySelector('input');
+    if (!input.value.trim()) { input.focus(); return; }
+    flag('Not sent: this is a layout kit', { tone: 'info', desc: 'In Rovo, the question goes to the skill that wrote the summary.' });
   });
 
   app.addEventListener('change', (e) => {
@@ -1206,6 +1618,7 @@ ${page.outerHTML}
     const t = e.target;
     const k = t.dataset && t.dataset.input;
     if (!k) return;
+    if (k === 'rovo-q') { view(t.dataset.pid).q = t.value; return; }
     if (k === 'dash-title') {
       dash().title = t.value;
       const tab = $(`#tab-${dash().id}`);
@@ -1223,22 +1636,34 @@ ${page.outerHTML}
     save();
   });
 
+  // Arrow keys move between tabs: the dashboard tabs, or a Rovo panel's tabs.
   app.addEventListener('keydown', (e) => {
     const t = e.target.closest && e.target.closest('[role="tab"]');
     if (!t) return;
-    const tabs = $$('[role="tab"]', app);
+    const tabs = $$('[role="tab"]', t.closest('[role="tablist"]'));
     const i = tabs.indexOf(t);
     const go = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 };
     if (!(e.key in go)) return;
     e.preventDefault();
-    S.active = tabs[go[e.key]].dataset.id;
+    const next = tabs[go[e.key]];
+    if (next.dataset.act === 'rovo-tab') {
+      view(next.dataset.pid).rovoTab = next.dataset.tab;
+      pendingFocus = `#${next.id}`;
+      rerenderPanel(next.dataset.pid);
+      return;
+    }
+    S.active = next.dataset.id;
     save();
     pendingFocus = `#tab-${S.active}`;
     if (document.activeElement) document.activeElement.blur();
     render();
   });
 
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) closeMenu(true); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (tipEl) hideTip();
+    if (menu) closeMenu(true);
+  });
 
   // Drag and drop (mouse). Keyboard and touch use each panel's menu instead.
   let dragId = null;

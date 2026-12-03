@@ -25,7 +25,12 @@ the real component without rebuilding the layout.
   `noindex` tag. It keeps the GoatCounter visit counter like every other page.
 - **No React, no build step.** Jonas's page builder pays for every kilobyte,
   and React with Atlaskit makes pages much heavier. The page is three hand-made
-  files plus two generated ones, about 120 KB in all.
+  files plus two generated ones, about 165 KB in all.
+- **Atlassian-only Rovo pieces are look-alikes.** The skills tag (SkillTag in
+  `@atlassian/rovo-platform-ui-components`) and the generative border aren't
+  public. The kit draws them from public Rovo tokens and icons and says so in
+  `data-ads`, the snapshot comment and the JSON spec. Rovo spot illustrations
+  are Atlassian brand artwork: leave them out.
 - **Use ADS tokens for every colour, space, radius and font.** No raw hex
   values in `adgdash.css` or `adgdash.js`. Charts use the official
   `--ds-chart-*` tokens; they don't pass every contrast check, so each chart
@@ -43,7 +48,33 @@ the real component without rebuilding the layout.
 | `tools/build-assets.mjs` | Regenerates the two generated files. |
 
 Saved in the browser only: the layout (`adgdash.v1`) and theme choice
-(`adgdash.theme`), in localStorage.
+(`adgdash.theme`), in localStorage. The saved layout carries a version (`v`).
+Version 2 added info text, status and skill to each panel; `load()` upgrades
+older layouts once and adds the Rovo summary to the Overview.
+
+## Components beyond the basics
+
+- **Tooltip.** One shared ADS Tooltip. Give any element `data-tooltip="text"`
+  (shows after 300 ms on hover or keyboard focus, below the element; Escape
+  hides it), or `data-tooltip-overflow` to show its own text only when it's
+  cut off. Don't use `title` attributes. The HTML snapshot turns
+  `data-tooltip` into `data-ads-tooltip`, which tells the page builder to add
+  a Tooltip there.
+- **Info button.** The (i) beside a panel title shows the panel's `info` text:
+  how the number is measured. Defaults live in `INFO`; each panel can edit it.
+- **Lozenge.** `lozenge(text, appearance, { icon, metric })` covers all 16
+  appearances (6 semantic, 10 accent), an icon before the text, and a trailing
+  number (a Badge inside). Panels can show a status lozenge: a preset, custom
+  text and colour, or, on progress panels, worked out from the target.
+- **Skills tag.** A panel's `skill` (name, collection, icon) shows as a source
+  line under the panel. The collection sets the colour: Teamwork blue,
+  Software lime, Strategy orange, Service yellow, Product purple, or neutral.
+- **Rovo summary panel** (type `rovo`). An AI takeaway written from the other
+  sample datasets, so it follows the filters. Written in Rovo's voice: the
+  answer first, no filler. Summary and Sources tabs, prompt starters, one
+  Rovo button (black in light mode, white in dark), and the "Uses AI. Verify
+  results." footer. Its Generating preview state shows the generative border,
+  which stands still when the person has asked for reduced motion.
 
 ## Regenerating tokens and icons
 
@@ -64,8 +95,10 @@ node adgdash/tools/build-assets.mjs <that folder>/tokens/package <that folder>/i
 It stops with an error listing any token that doesn't exist in the package.
 Update the version numbers in `KIT` at the top of `adgdash.js` to match.
 
-Last run: @atlaskit/tokens 20.15.0 (112 tokens) and @atlaskit/icon 38.3.0
-(45 icons).
+Last run: @atlaskit/tokens 20.15.0 (141 tokens) and @atlaskit/icon 38.3.0
+(59 icons). The icon list is any single-quoted word in `adgdash.js` that
+matches an icon name, so it includes a few icons nothing draws. That costs a
+few kilobytes and is harmless.
 
 ## Running it locally
 
@@ -78,5 +111,7 @@ Then open `localhost:8765/adgdash/` in a browser.
 ## Checking a change
 
 Look at it at 1440, 1280, 768 and 375 px wide, in light and dark, and by
-keyboard (tabs, menus, the panel dialog, chart arrow keys). Export an HTML
-snapshot and open it on its own to confirm it renders without the script.
+keyboard (tabs, menus, the panel dialog, chart arrow keys, the Rovo panel's
+tabs, Tab onto an info button and Escape). Set the Rovo summary's preview
+state to Generating to see the border. Export an HTML snapshot and open it on
+its own to confirm it renders without the script.
