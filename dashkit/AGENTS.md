@@ -20,12 +20,13 @@ the real component without rebuilding the layout.
 - **Public site, sample data only.** Everything in this repository is public.
   Never put internal Atlassian data, names, project names or screenshots here.
   The page title stays generic ("Knowledge"). Real data goes in only on Jonas's
-  work computer, after export.
+  work computer: numbers typed into "Your own data" stay in that browser's
+  storage and the exports, never in this repository.
 - **No homepage card and no README row, on purpose.** The page also carries a
   `noindex` tag. It keeps the GoatCounter visit counter like every other page.
 - **No React, no build step.** Jonas's page builder pays for every kilobyte,
   and React with Atlaskit makes pages much heavier. The page is three hand-made
-  files plus two generated ones, about 165 KB in all.
+  files plus two generated ones, about 210 KB in all.
 - **Atlassian-only Rovo pieces are look-alikes.** The skills tag (SkillTag in
   `@atlassian/rovo-platform-ui-components`) and the generative border aren't
   public. The kit draws them from public Rovo tokens and icons and says so in
@@ -50,7 +51,30 @@ the real component without rebuilding the layout.
 Saved in the browser only: the layout (`adgdash.v1`) and theme choice
 (`adgdash.theme`), in localStorage. The saved layout carries a version (`v`).
 Version 2 added info text, status and skill to each panel; `load()` upgrades
-older layouts once and adds the Rovo summary to the Overview.
+older layouts once and adds the Rovo summary to the Overview. `load()` also
+turns the old `filters` (sample ids) into `pick` (a position per filter).
+
+## Your own data and the filter bar
+
+- **Data list.** Each panel's Data is a sample set (`DATASETS`, follows the
+  filters) or `custom`: "Your own data". `buildData(p)` returns either.
+- **Typed data** lives in `p.custom` as the text that was typed, plus the panel
+  `type`, so the dialog shows it again exactly. `OWN` lists the fields per
+  panel type, `ownRead()` turns them into the same shape the samples build
+  (or a problem and the field it belongs to), and `ownFrom()` prefills the
+  fields from a sample. Rows are tab-separated (pasted from a spreadsheet) or
+  comma-separated; double quotes keep a comma inside a cell.
+- **Typed tables:** headings on the first line. The chosen status column gets
+  lozenge colours from its words (`TONES`), with a count of each above the
+  table. All-number columns align right and sort as numbers. Typed bars,
+  lists and tables keep the typed order until someone sorts.
+- **Where the real data comes from** (`p.source`) shows after "Source" under
+  the panel and goes into the spec as `realDataSource`.
+- **Filter bar.** Edit filters (in Edit layout) renames the two filters and
+  their choices, for show (`S.filterBar`; `null` means the originals).
+  `S.pick` is the chosen position in each. Sample panels map a position to a
+  sample period and space, so they still react; typed panels ignore filters.
+  A filter with no name is hidden.
 
 ## Components beyond the basics
 
@@ -95,8 +119,8 @@ node dashkit/tools/build-assets.mjs <that folder>/tokens/package <that folder>/i
 It stops with an error listing any token that doesn't exist in the package.
 Update the version numbers in `KIT` at the top of `adgdash.js` to match.
 
-Last run: @atlaskit/tokens 20.15.0 (141 tokens) and @atlaskit/icon 38.3.0
-(59 icons). The icon list is any single-quoted word in `adgdash.js` that
+Last run: @atlaskit/tokens 20.15.0 (145 tokens) and @atlaskit/icon 38.3.0
+(63 icons). The icon list is any single-quoted word in `adgdash.js` that
 matches an icon name, so it includes a few icons nothing draws. That costs a
 few kilobytes and is harmless.
 
@@ -113,5 +137,8 @@ Then open `localhost:8765/dashkit/` in a browser.
 Look at it at 1440, 1280, 768 and 375 px wide, in light and dark, and by
 keyboard (tabs, menus, the panel dialog, chart arrow keys, the Rovo panel's
 tabs, Tab onto an info button and Escape). Set the Rovo summary's preview
-state to Generating to see the border. Export an HTML snapshot and open it on
-its own to confirm it renders without the script.
+state to Generating to see the border. Add one panel of each type with Your
+own data, including a pasted (tab-separated) table, and try a bad value to see
+the problem message. Rename and restore the filters. Export an HTML snapshot
+and open it on its own to confirm it renders without the script. Clear the
+saved layout afterwards so test data doesn't linger.

@@ -40,17 +40,21 @@
     };
   }
 
-  const nf = new Intl.NumberFormat('en-US');
+  // Up to one decimal place, so typed values like 4.5 keep their decimal.
+  const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
   function fmtNum(v, short) {
     const a = Math.abs(v);
     if (short && a >= 10000) return (v / 1000).toFixed(a >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k';
     if (short && a >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-    return nf.format(Math.round(v));
+    return nf.format(v);
   }
-  const fmtVal = (v, fmt, short) => (fmt === 'pct' ? `${Math.round(v)}%` : fmtNum(v, short));
+  const fmtVal = (v, fmt, short) => (fmt === 'pct' ? `${nf.format(v)}%` : fmtNum(v, short));
   const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
   const fmtDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const withUnit = (n, unit) => (unit ? `${n} ${unit}` : String(n));
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
 
   /* ---------- Sample data ---------- */
   const SPACES = [
@@ -66,10 +70,20 @@
     { id: '30d', name: 'Last 30 days', days: 30 },
     { id: '90d', name: 'Last 90 days', days: 90 },
   ];
-  const DEFAULT_FILTERS = { period: '30d', space: 'all' };
   const space = (id) => SPACES.find((s) => s.id === id) || SPACES[0];
   const period = (id) => PERIODS.find((p) => p.id === id) || PERIODS[1];
-  const filtersAtDefault = () => S.filters.period === DEFAULT_FILTERS.period && S.filters.space === DEFAULT_FILTERS.space;
+  // The filter bar. Its names and choices can be renamed for show (S.filterBar);
+  // S.pick holds the chosen position in each. Sample panels map each position
+  // to a sample period and space, so they still react to a renamed filter.
+  // Panels with your own data ignore the filters.
+  const ORIGINAL_FILTERS = [
+    { label: 'Period', options: PERIODS.map((p) => p.name) },
+    { label: 'Space', options: SPACES.map((s) => s.name) },
+  ];
+  const filterDefs = () => S.filterBar || ORIGINAL_FILTERS;
+  const defaultPick = () => (S.filterBar ? [0, 0] : [1, 0]);
+  const filtersAtDefault = () => defaultPick().every((v, i) => S.pick[i] === v);
+  const sampleFilters = () => ({ period: PERIODS[S.pick[0] % PERIODS.length].id, space: SPACES[S.pick[1] % SPACES.length].id });
 
   // Chart colors are ADS chart tokens, assigned in fixed order.
   const CAT = ['var(--ds-chart-categorical-1)', 'var(--ds-chart-categorical-2)', 'var(--ds-chart-categorical-3)', 'var(--ds-chart-categorical-4)'];
@@ -115,8 +129,8 @@
         const days = period(f.period).days;
         const compare = o.stock ? `vs ${days} days ago` : `vs previous ${days} days`;
         if (o.fmt === 'pct') {
-          const value = clamp(o.base + (f.space === 'all' ? 0 : (r() - 0.5) * o.spread), 1, 99);
-          const prev = clamp(value - (r() - 0.35) * o.move, 1, 99);
+          const value = Math.round(clamp(o.base + (f.space === 'all' ? 0 : (r() - 0.5) * o.spread), 1, 99));
+          const prev = Math.round(clamp(value - (r() - 0.35) * o.move, 1, 99));
           return { value, prev, fmt: 'pct', good: o.good, compare };
         }
         const scale = o.scale === 'linear' ? days / 30 : o.scale === 'sqrt' ? Math.sqrt(days / 30) : 1;
@@ -141,6 +155,7 @@
         const DOW = [0.5, 1.05, 1.1, 1.08, 1.02, 0.95, 0.55];
         return {
           x, weekly, fmt: o.fmt, unit: o.unit,
+          labels: x.map(fmtDay), xTitle: weekly ? 'Week of' : 'Date', tipPrefix: weekly ? 'Week of ' : '',
           desc: `${period(f.period).name}, ${weekly ? 'weekly' : 'daily'}`,
           series: series.map((s, si) => {
             const r = rng(hash(label + s.name + f.space + f.period));
@@ -306,11 +321,208 @@
     rovoSummary: 'Written by a Rovo skill from the numbers on this dashboard. Check the sources before acting on it.',
   };
 
+  /* ---------- Your own data ---------- */
+  // A panel whose data is 'custom' keeps what was typed in p.custom, as text,
+  // so the dialog shows it again exactly as typed. ownRead() turns it into the
+  // same shape the sample datasets build. Rows can be pasted from a
+  // spreadsheet (tabs) or typed with commas; "double quotes" keep a comma
+  // inside a cell. It stays in this browser and goes into the exports.
+  function splitLine(line) {
+    let out;
+    if (line.indexOf('\t') > -1) out = line.split('\t').map((c) => c.trim());
+    else {
+      out = [];
+      let cur = '';
+      let quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quoted) {
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') quoted = false; else cur += ch;
+        } else if (ch === '"' && !cur.trim()) { quoted = true; cur = ''; } else if (ch === ',') { out.push(cur.trim()); cur = ''; } else cur += ch;
+      }
+      out.push(cur.trim());
+    }
+    while (out.length > 1 && out[out.length - 1] === '') out.pop();
+    return out;
+  }
+  const parseGrid = (text) => String(text || '').split(/\r?\n/).filter((l) => l.trim()).map(splitLine);
+  const linesOf = (text) => String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const gridText = (rows) => rows.map((r) => r.map((c) => { const s = String(c == null ? '' : c); return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(', ')).join('\n');
+  function toNum(s) {
+    const t = String(s == null ? '' : s).replace(/[\s,$€£%]/g, '').replace('−', '-');
+    return t === '' ? NaN : Number(t);
+  }
+  const isNum = (s) => Number.isFinite(toNum(s));
+
+  // Status words get a lozenge colour from what they say.
+  const TONES = [
+    ['danger', /overdue|\blate\b|blocked|off.?track|fail|error|critical|missing|stale|expired|broken|incomplete/i],
+    ['warning', /due soon|at risk|pending|waiting|delayed|needs|attention|warning/i],
+    ['success', /done|current|on.?track|complete|\bok\b|approved|published|healthy|resolved|\blive\b|reviewed|passed/i],
+    ['information', /review|in progress|active|draft|\bopen\b|planned|scheduled/i],
+    ['discovery', /\bnew\b|idea|proposed|beta|experiment/i],
+  ];
+  const TONE_ORDER = ['danger', 'warning', 'information', 'discovery', 'neutral', 'success'];
+  const TONE_RULE = 'Lozenge appearance comes from the text: danger for words like overdue, late or blocked; warning for due soon, at risk or pending; success for done, current or on track; information for in review, in progress or draft; discovery for new or proposed; neutral otherwise.';
+  const toneFor = (v) => { const t = TONES.find((x) => x[1].test(String(v || ''))); return t ? t[0] : 'neutral'; };
+  const toneRank = (v) => TONE_ORDER.indexOf(toneFor(v));
+
+  // The fields "Your own data" shows for each panel type. An array is a row of
+  // fields side by side.
+  const OWN = {
+    metric: [
+      [{ k: 'value', label: 'Value', ph: '1,284' }, { k: 'unit', label: 'Unit', ph: 'articles', help: 'Type % for a percentage.' }],
+      [{ k: 'prev', label: 'Previous value', ph: '1,210', help: 'Optional. Shows the change.' }, { k: 'good', label: 'Better when it goes', kind: 'select', options: [['up', 'Up'], ['down', 'Down']] }],
+      { k: 'compare', label: 'Compared with', ph: 'vs last month' },
+    ],
+    trend: [
+      { k: 'labels', label: 'Labels along the bottom', kind: 'area', rows: 2, ph: 'Jan, Feb, Mar, Apr', help: 'Separate them with commas, or paste a row or column from a spreadsheet.' },
+      { k: 'lines', label: 'Lines', kind: 'area', rows: 4, ph: 'Searches, 620, 640, 610, 700\nNo results, 64, 60, 58, 51', help: 'One line per row: its name, then one number for each label. Up to 4 lines.' },
+      [{ k: 'unit', label: 'Unit', ph: 'searches', help: 'Type % for percentages.' }, { k: 'desc', label: 'Subtitle', ph: 'Last 4 months, monthly' }],
+    ],
+    bar: [
+      { k: 'rows', label: 'Bars', kind: 'area', rows: 5, ph: 'Engineering, 88\nSupport, 67\nProduct, 41', help: 'One per line, in the order to show them: a label, then its value. A first line of headings is optional.' },
+      [{ k: 'unit', label: 'Unit', ph: 'articles' }, { k: 'desc', label: 'Subtitle', ph: 'By space' }],
+    ],
+    list: [
+      { k: 'rows', label: 'Items', kind: 'area', rows: 5, ph: 'parental leave policy, 48\nstaging access, 41', help: 'One per line, top first: a label, then a number (optional).' },
+      [{ k: 'unit', label: 'Unit', ph: 'searches' }, { k: 'action', label: 'Button text', ph: 'Create article', help: 'Leave empty for no button.' }],
+      { k: 'desc', label: 'Subtitle', ph: 'Last 30 days, most searched first' },
+    ],
+    table: [
+      { k: 'grid', label: 'Table', kind: 'area', rows: 7, ph: 'Article, Owner, Status, Views\nExpense policy, Priya Nair, Overdue, 412', help: 'Headings on the first line, then one row per line. Paste straight from a spreadsheet, or separate cells with commas.' },
+      [{ k: 'status', label: 'Status column', kind: 'select', options: [['', 'None']], help: 'Shown as lozenges coloured by what they say, with a count of each above the table.' }, { k: 'noun', label: 'Each row is', ph: 'articles', help: 'Used in the count, like “24 articles”.' }],
+      { k: 'link', label: 'Show the first column as links', kind: 'check' },
+    ],
+    progress: [
+      [{ k: 'value', label: 'Current value (%)', ph: '72' }, { k: 'target', label: 'Target (%)', ph: '85' }],
+      { k: 'note', label: 'What it measures', ph: 'of articles reviewed in the last 90 days' },
+    ],
+    rovo: [
+      { k: 'lead', label: 'Takeaway', kind: 'area', rows: 2, help: 'The answer first, in one or two sentences.' },
+      { k: 'points', label: 'Points', kind: 'area', rows: 3, help: 'One per line.' },
+      { k: 'sources', label: 'Sources', kind: 'area', rows: 3, ph: 'Search analytics, Last 30 days · All spaces', help: 'One per line: a name, then a comma and details.' },
+      { k: 'prompts', label: 'Follow-up questions', kind: 'area', rows: 3, help: 'One per line, up to 3.' },
+    ],
+  };
+  const ownKeys = (type) => [].concat.apply([], OWN[type] || []).map((f) => f.k);
+
+  // Reads typed fields. Returns { data } plus a "Reads as" note, or a problem
+  // and the field it belongs to. data is always usable, even with a problem.
+  function ownRead(type, c) {
+    c = c || {};
+    const str = (k) => String(c[k] == null ? '' : c[k]).trim();
+    const bad = (field, problem, data) => ({ data, problem, field });
+    if (type === 'metric') {
+      const value = toNum(c.value);
+      const prev = toNum(c.prev);
+      const pct = str('unit') === '%' || /%/.test(str('value'));
+      const data = { value: Number.isFinite(value) ? value : 0, prev: Number.isFinite(prev) ? prev : null, fmt: pct ? 'pct' : 'number', unit: pct ? '' : str('unit'), good: c.good === 'down' ? 'down' : 'up', compare: str('compare') };
+      if (!Number.isFinite(value)) return bad('value', 'Type a number for the value.', data);
+      if (str('prev') && data.prev == null) return bad('prev', 'The previous value isn’t a number. Leave it empty to show no change.', data);
+      return { data, note: `Reads as ${withUnit(fmtVal(data.value, data.fmt), data.unit)}${data.prev != null ? `, against ${fmtVal(data.prev, data.fmt)} before` : ''}.` };
+    }
+    if (type === 'trend') {
+      const labels = [].concat.apply([], parseGrid(c.labels)).filter(Boolean);
+      const rows = parseGrid(c.lines);
+      const n = labels.length;
+      let problem = '';
+      const series = rows.slice(0, 4).map((r, i) => {
+        const named = !isNum(r[0]);
+        const name = named ? r[0] || `Line ${i + 1}` : `Line ${i + 1}`;
+        const cells = named ? r.slice(1) : r;
+        const wrong = cells.find((x) => !isNum(x));
+        if (!problem && n && cells.length !== n) problem = `“${name}” has ${plural(cells.length, 'number')}, but there ${n === 1 ? 'is 1 label' : `are ${n} labels`}.`;
+        if (!problem && wrong !== undefined) problem = `“${name}” has something that isn’t a number: “${wrong}”.`;
+        return { name, color: i, points: labels.map((_, k) => { const v = toNum(cells[k]); return Number.isFinite(v) ? v : 0; }) };
+      });
+      const pct = str('unit') === '%' || rows.some((r) => r.slice(1).some((x) => /%/.test(x)));
+      const data = { labels, xTitle: 'Label', tipPrefix: '', fmt: pct ? 'pct' : 'number', unit: pct ? '' : str('unit'), desc: str('desc'), series };
+      if (!n) return bad('labels', 'Type the labels along the bottom.', data);
+      if (!rows.length) return bad('lines', 'Add at least one line: a name, then its numbers.', data);
+      if (rows.length > 4) return bad('lines', `Up to 4 lines fit on one chart; there are ${rows.length}.`, data);
+      if (problem) return bad('lines', problem, data);
+      return { data, note: `Reads as ${plural(series.length, 'line')} across ${plural(n, 'label')}.` };
+    }
+    if (type === 'bar' || type === 'list') {
+      let rows = parseGrid(c.rows);
+      let dim = 'Category';
+      let valueTitle = '';
+      if (rows.length > 1 && rows[0][1] && !isNum(rows[0][1]) && isNum(rows[1][1])) { dim = rows[0][0] || dim; valueTitle = rows[0][1]; rows = rows.slice(1); }
+      const items = rows.map((r) => ({ label: r[0] || '', raw: r[1] || '', value: toNum(r[1]) }));
+      const unit = str('unit');
+      const data = {
+        items: items.map((it) => ({ label: it.label, value: Number.isFinite(it.value) ? it.value : type === 'bar' ? 0 : null })),
+        unit, desc: str('desc'), dim, valueTitle: valueTitle || (unit ? cap(unit) : 'Value'), sorted: false, action: str('action'),
+      };
+      if (!items.length) return bad('rows', type === 'bar' ? 'Add at least one bar: a label, then its value.' : 'Add at least one item.', data);
+      const wrong = items.find((it) => (type === 'bar' || it.raw) && !Number.isFinite(it.value));
+      if (wrong) return bad('rows', `“${wrong.label}” needs a number after the comma${wrong.raw ? `, not “${wrong.raw}”` : ''}.`, data);
+      return { data, note: `Reads as ${plural(items.length, type === 'bar' ? 'bar' : 'item')}${valueTitle ? `, with the headings “${dim}” and “${valueTitle}”` : ''}.` };
+    }
+    if (type === 'table') {
+      const rows = parseGrid(c.grid);
+      const head = rows[0] || [];
+      const body = rows.slice(1);
+      const statusAt = str('status') ? head.indexOf(str('status')) : -1;
+      const columns = head.map((h, i) => {
+        const vals = body.map((r) => r[i]).filter((x) => x != null && x !== '');
+        const num = i !== statusAt && vals.length > 0 && vals.every(isNum);
+        return { key: 'c' + i, label: h || `Column ${i + 1}`, kind: i === statusAt ? 'tag' : i === 0 && c.link ? 'link' : num ? 'num' : 'text', num };
+      });
+      const data = {
+        columns, sort: null, noun: str('noun') || 'rows', desc: '',
+        rows: body.map((r) => { const o = {}; columns.forEach((col, i) => { o[col.key] = r[i] == null ? '' : r[i]; }); return o; }),
+      };
+      if (!head.length) return bad('grid', 'Type the column headings on the first line.', data);
+      const extra = body.findIndex((r) => r.length > head.length);
+      return { data, note: `Reads as ${plural(columns.length, 'column')} and ${plural(body.length, 'row')}${statusAt > -1 ? `, with “${head[statusAt]}” as lozenges` : ''}.${extra > -1 ? ` Row ${extra + 1} has more cells than headings; the extra ones are left out.` : ''}${body.length ? '' : ' With no rows, the panel shows its empty state.'}` };
+    }
+    if (type === 'progress') {
+      const value = toNum(c.value);
+      const target = toNum(c.target);
+      const data = { value: Number.isFinite(value) ? value : 0, target: Number.isFinite(target) ? target : 100, note: str('note') };
+      if (!Number.isFinite(value)) return bad('value', 'Type a number for the current value.', data);
+      if (!Number.isFinite(target)) return bad('target', 'Type a number for the target.', data);
+      return { data, note: `Reads as ${fmtVal(data.value, 'pct')} against a target of ${fmtVal(data.target, 'pct')}.` };
+    }
+    if (type === 'rovo') {
+      const data = {
+        lead: str('lead'),
+        points: linesOf(c.points),
+        sources: linesOf(c.sources).map((l) => { const i = l.indexOf(','); return { name: (i > -1 ? l.slice(0, i) : l).trim(), icon: 'page', meta: i > -1 ? l.slice(i + 1).trim() : '' }; }),
+        prompts: linesOf(c.prompts).slice(0, 3),
+      };
+      if (!data.lead && !data.points.length) return bad('lead', 'Write the takeaway, or at least one point.', data);
+      return { data, note: `Reads as a takeaway${data.points.length ? ` and ${plural(data.points.length, 'point')}` : ''}, ${plural(data.sources.length, 'source')} and ${plural(data.prompts.length, 'follow-up question')}.` };
+    }
+    return { data: {} };
+  }
+
+  // Fills "Your own data" from a sample, so there is something to edit.
+  function ownFrom(type, d) {
+    const raw = (v) => String(Math.round(v * 10) / 10);
+    if (type === 'metric') return { value: fmtVal(d.value, d.fmt), unit: d.fmt === 'pct' ? '%' : d.unit || '', prev: d.prev == null ? '' : fmtVal(d.prev, d.fmt), good: d.good || 'up', compare: d.compare || '' };
+    if (type === 'trend') return { labels: gridText([d.labels]), lines: gridText(d.series.map((s) => [s.name].concat(s.points.map(raw)))), unit: d.fmt === 'pct' ? '%' : d.unit || '', desc: d.desc || '' };
+    if (type === 'bar' || type === 'list') return { rows: gridText(d.items.map((it) => [it.label, it.value == null ? '' : raw(it.value)])), unit: d.unit || '', desc: d.desc || '', action: d.action || '' };
+    if (type === 'table') {
+      const st = d.columns.find((c) => c.kind === 'status' || c.kind === 'tag');
+      const show = (r, c) => (c.kind === 'status' ? STATUS[r[c.key]][0] : c.kind === 'days' ? `${r[c.key]} days ago` : r[c.key]);
+      return { grid: gridText([d.columns.map((c) => c.label)].concat(d.rows.map((r) => d.columns.map((c) => show(r, c))))), status: st ? st.label : '', noun: d.noun || '', link: !!(d.columns[0] && d.columns[0].kind === 'link') };
+    }
+    if (type === 'progress') return { value: raw(d.value), target: raw(d.target), note: d.note || '' };
+    if (type === 'rovo') return { lead: d.lead, points: d.points.join('\n'), sources: d.sources.map((s) => (s.meta ? `${s.name}, ${s.meta}` : s.name)).join('\n'), prompts: d.prompts.join('\n') };
+    return {};
+  }
+
+  // The data a panel shows: what was typed, or the sample for the filters.
+  const buildData = (p) => (p.data === 'custom' ? ownRead(p.type, p.custom).data : DATASETS[p.data].build(sampleFilters()));
+
   /* ---------- Panel types and their ADS components ---------- */
   const TYPES = {
     metric: { name: 'Key number', icon: 'data-number', desc: 'One number with a comparison', span: 3, ads: ['Heading', 'MetricText', 'Icon (arrow-up, arrow-down)', 'Text'] },
     trend: { name: 'Line chart', icon: 'chart-trend', desc: 'How a number changes over time', span: 8, ads: ['Heading', 'Line chart in SVG using chart tokens (ADS has no chart component)', 'Tooltip pattern on surface-overlay', 'DynamicTable for the table view'] },
-    bar: { name: 'Bar chart', icon: 'chart-bar', desc: 'Compare categories, largest first', span: 6, ads: ['Heading', 'Horizontal bars in HTML using chart tokens', 'DynamicTable for the table view'] },
+    bar: { name: 'Bar chart', icon: 'chart-bar', desc: 'Compare categories side by side', span: 6, ads: ['Heading', 'Horizontal bars in HTML using chart tokens', 'DynamicTable for the table view'] },
     table: { name: 'Table', icon: 'table', desc: 'Rows people act on, sortable', span: 12, ads: ['Heading', 'DynamicTable', 'Link', 'Avatar (small)', 'Lozenge', 'Pagination'] },
     list: { name: 'Ranked list', icon: 'list-bulleted', desc: 'Top items, each with an action', span: 4, ads: ['Heading', 'Badge', 'Button (default, compact)'] },
     progress: { name: 'Progress to target', icon: 'check-mark', desc: 'A value against a goal', span: 4, ads: ['Heading', 'MetricText (medium)', 'ProgressBar', 'Text'] },
@@ -352,7 +564,8 @@
     return {
       v: 2,
       active: 'overview',
-      filters: Object.assign({}, DEFAULT_FILTERS),
+      pick: [1, 0],
+      filterBar: null,
       dashboards: [
         { id: 'overview', title: 'Overview', panels: [
           P('metric', 'articles', 3), P('metric', 'fresh', 3), P('metric', 'searchSuccess', 3), P('metric', 'zeroResult', 3),
@@ -364,7 +577,7 @@
           P('metric', 'overdue', 3), P('metric', 'fresh', 3), P('metric', 'helpful', 3), P('metric', 'contributors', 3),
           P('bar', 'staleBySpace', 6), P('bar', 'byType', 6),
           P('progress', 'reviewCoverage', 4),
-          P('message', 'note', 8, { title: 'About these dashboards', body: 'Every number here is sample data. To hand a dashboard over, choose Export, then Download HTML snapshot or Download layout spec. The spec lists the ADS components and tokens each panel uses.' }),
+          P('message', 'note', 8, { title: 'About these dashboards', body: 'Every number here is sample data. To build your own, choose Edit layout, then Add panel (or a panel’s Edit panel), and set Data to Your own data. To hand a dashboard over, choose Export, then Download HTML snapshot or Download layout spec. The spec lists the ADS components and tokens each panel uses.' }),
           P('table', 'reviewQueue', 12, { title: 'Articles to review' }),
         ] },
         { id: 'search', title: 'Search and gaps', panels: [
@@ -381,8 +594,19 @@
     try {
       const s = JSON.parse(localStorage.getItem(STORE));
       if (s && Array.isArray(s.dashboards) && s.dashboards.length) {
-        s.dashboards.forEach((d) => { d.panels = (d.panels || []).filter((p) => DATASETS[p.data] && TYPES[p.type]); });
-        s.filters = Object.assign({}, DEFAULT_FILTERS, s.filters);
+        s.dashboards.forEach((d) => {
+          d.panels = (d.panels || []).filter((p) => TYPES[p.type] && (p.data === 'custom' ? p.type !== 'message' && p.custom && typeof p.custom === 'object' : DATASETS[p.data]));
+        });
+        // Filters: older layouts saved sample ids in s.filters; now a position per filter.
+        if (!Array.isArray(s.filterBar) || s.filterBar.length !== 2) s.filterBar = null;
+        else s.filterBar = s.filterBar.map((f) => ({ label: String((f && f.label) || ''), options: ((f && f.options) || []).map(String) }));
+        if (!Array.isArray(s.pick)) {
+          const f = s.filters || {};
+          const pi = PERIODS.findIndex((x) => x.id === f.period);
+          s.pick = [pi < 0 ? 1 : pi, Math.max(0, SPACES.findIndex((x) => x.id === f.space))];
+        }
+        s.pick = [0, 1].map((i) => { const v = +s.pick[i] || 0; return v >= 0 && v < (s.filterBar || ORIGINAL_FILTERS)[i].options.length ? v : 0; });
+        delete s.filters;
         if (!(s.v >= 2)) {
           // Layouts saved before version 2: add info text, status and skills,
           // and put the Rovo summary on the Overview after its key numbers.
@@ -440,7 +664,7 @@
     const d = dash();
     hideTip();
     DATA = new Map();
-    d.panels.forEach((p) => DATA.set(p.id, DATASETS[p.data].build(S.filters)));
+    d.panels.forEach((p) => DATA.set(p.id, buildData(p)));
     app.innerHTML = `<div class="page${editing ? ' is-editing' : ''}">
       ${headerHTML(d)}
       ${tabsHTML(d)}
@@ -451,7 +675,7 @@
           ${d.panels.length ? d.panels.map(panelHTML).join('') : emptyDashHTML()}
         </div>
       </main>
-      <footer class="page-footer" data-tool>Sample data only. Styles use Atlassian Design System tokens (${KIT.tokens}) and icons (${KIT.icons}); the components are plain HTML and CSS that mirror ADS. Your layout is saved in this browser only.</footer>
+      <footer class="page-footer" data-tool>Sample data, plus any numbers you type in, which stay in this browser. Styles use Atlassian Design System tokens (${KIT.tokens}) and icons (${KIT.icons}); the components are plain HTML and CSS that mirror ADS. Your layout is saved in this browser only.</footer>
     </div>`;
     drawCharts();
     if (pendingFocus && (!document.activeElement || document.activeElement === document.body)) {
@@ -489,9 +713,10 @@
 
   function editBarHTML() {
     return `<div class="edit-bar" data-tool>
-      <div class="section-message section-message-discovery" data-ads="SectionMessage (discovery)">${icon('customize')}<div class="sm-content"><p><strong>Editing layout.</strong> Drag a panel by its handle, or use its menu to move, resize or change it. Rename this dashboard above.</p></div></div>
+      <div class="section-message section-message-discovery" data-ads="SectionMessage (discovery)">${icon('customize')}<div class="sm-content"><p><strong>Editing layout.</strong> Choose Add panel, or Edit panel in a panel’s menu, to pick its type and data: a sample set, or Your own data to type or paste your numbers. Drag a panel by its handle to move it, and rename this dashboard above.</p></div></div>
       <div class="edit-actions">
         <button type="button" class="btn" data-act="add-panel">${icon('add')}<span>Add panel</span></button>
+        <button type="button" class="btn" data-act="edit-filters">${icon('filter')}<span>Edit filters</span></button>
         <button type="button" class="btn btn-subtle" data-act="reset">${icon('undo')}<span>Reset all</span></button>
         ${S.dashboards.length > 1 ? `<button type="button" class="btn btn-subtle" data-act="delete-dash">${icon('delete')}<span>Delete dashboard</span></button>` : ''}
         <button type="button" class="btn btn-primary" data-act="done">Done</button>
@@ -500,17 +725,24 @@
   }
 
   function filterHTML() {
-    const sel = (key, label, list) => `<div class="field"><label class="field-label" for="f-${key}">${label}</label><span class="select-wrap" data-ads="Select"><select id="f-${key}" class="select" data-filter="${key}">${list.map((o) => `<option value="${o.id}"${o.id === S.filters[key] ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${icon('chevron-down')}</span></div>`;
+    // A filter with no name, or no choices, is hidden; with neither shown, so is the bar.
+    const shown = filterDefs().map((f, i) => [f, i]).filter(([f]) => f.label && f.options.length);
+    if (!shown.length) return '';
+    const sel = ([f, i]) => `<div class="field"><label class="field-label" for="f-${i}">${esc(f.label)}</label><span class="select-wrap" data-ads="Select"><select id="f-${i}" class="select" data-filter="${i}">${f.options.map((o, k) => `<option value="${k}"${k === S.pick[i] ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>${icon('chevron-down')}</span></div>`;
+    const own = dash().panels.some((p) => p.data === 'custom');
+    const summary = shown.map(([f, i]) => f.options[S.pick[i]]).concat(own ? 'filters change sample panels only' : 'sample data').join(' · ');
     return `<div class="filter-bar" role="group" aria-label="Filters for every panel">
-      ${sel('period', 'Period', PERIODS)}${sel('space', 'Space', SPACES)}
+      ${shown.map(sel).join('')}
       <button type="button" class="btn btn-subtle" data-act="reset-filters"${filtersAtDefault() ? ' disabled' : ''}>Reset filters</button>
-      <p class="filter-summary">${esc(period(S.filters.period).name)} · ${esc(space(S.filters.space).name)} · sample data</p>
+      <p class="filter-summary">${esc(summary)}</p>
     </div>`;
   }
 
   function isEmpty(type, d) {
     if (type === 'table') return !d.rows.length;
     if (type === 'list' || type === 'bar') return !d.items.length;
+    if (type === 'trend') return !d.labels.length || !d.series.length;
+    if (type === 'rovo') return !d.lead && !d.points.length;
     return false;
   }
 
@@ -543,13 +775,17 @@
     else if (state === 'generating') body = generatingHTML(data);
     else if (state === 'error') body = errorHTML(p);
     else if (bare) body = RENDER.message(p);
-    else if (state === 'empty' || isEmpty(p.type, data)) body = emptyHTML();
+    else if (state === 'empty' || isEmpty(p.type, data)) body = emptyHTML(p);
     else body = RENDER[p.type](p, data, v);
     if (editing && bare) {
       body += `<div class="field panel-text-edit" data-tool><label class="field-label" for="pb-${p.id}">Text</label><textarea id="pb-${p.id}" class="textfield textarea" data-input="panel-body" data-pid="${p.id}" rows="3">${esc(p.body || '')}</textarea></div>`;
     }
     const label = !editing && !bare ? `aria-labelledby="h-${p.id}"` : `aria-label="${esc(p.title)}"`;
-    const source = !bare && p.skill && p.type !== 'rovo' ? `<p class="panel-source"><span>Source</span>${skillTagHTML(p.skill)}</p>` : '';
+    // Source line: the skill that makes the data (Rovo panels show it in the
+    // byline instead) and where the real data comes from.
+    const tag = p.skill && p.type !== 'rovo';
+    const source = !bare && (tag || p.source)
+      ? `<p class="panel-source"><span>Source</span>${tag ? skillTagHTML(p.skill) : ''}${p.source ? `<span class="source-text">${esc(p.source)}</span>` : ''}</p>` : '';
     return `<section class="panel${bare ? ' panel-bare' : ''}${state === 'generating' ? ' is-generating' : ''}" data-pid="${p.id}" data-type="${p.type}" data-span="${p.span}" data-ads="Box (panel)${state === 'generating' ? ' with generative border' : ''}" ${label}>${head}<div class="panel-body">${body}</div>${source}</section>`;
   }
 
@@ -596,6 +832,13 @@
 
   const RENDER = {
     metric(p, d) {
+      // No previous value (or a previous value of 0): the number and its label only.
+      if (d.prev == null || (d.fmt !== 'pct' && !d.prev)) {
+        return `<div class="metric" data-ads="MetricText">
+        <p class="metric-value"><span class="metric-number">${fmtVal(d.value, d.fmt)}</span>${d.unit ? `<span class="metric-unit">${esc(d.unit)}</span>` : ''}</p>
+        ${d.compare ? `<p class="metric-compare"><span>${esc(d.compare)}</span></p>` : ''}
+      </div>`;
+      }
       const diff = d.fmt === 'pct' ? Math.round((d.value - d.prev) * 10) / 10 : ((d.value - d.prev) / d.prev) * 100;
       const flat = Math.abs(diff) < 0.05;
       const sign = diff > 0 ? '+' : '−';
@@ -615,43 +858,47 @@
     },
     bar(p, d, v) {
       const total = d.items.reduce((a, b) => a + b.value, 0) || 1;
-      if (v.asTable) return simpleTable([d.dim, cap(d.unit), 'Share'], d.items.map((it) => [it.label, fmtNum(it.value), `${Math.round((it.value / total) * 100)}%`]), [1, 2]);
+      if (v.asTable) return simpleTable([d.dim, d.valueTitle || cap(d.unit || 'value'), 'Share'], d.items.map((it) => [it.label, fmtNum(it.value), `${Math.round((it.value / total) * 100)}%`]), [1, 2]);
       const max = Math.max(1, ...d.items.map((i) => i.value));
-      return `<ol class="bar-list" data-ads="Bar chart (chart tokens)" aria-label="${esc(p.title)}, ${esc(d.desc.toLowerCase())}, largest first">${d.items.map((it) => `<li class="bar-row" data-tip="${esc(`${it.label}: ${fmtNum(it.value)} ${d.unit}, ${Math.round((it.value / total) * 100)}% of total`)}"><span class="bar-label">${esc(it.label)}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${((it.value / max) * 100).toFixed(1)}%"></span></span><span class="bar-value">${fmtNum(it.value)}</span></li>`).join('')}</ol>`;
+      const about = [p.title].concat(d.desc ? lc(d.desc) : [], d.sorted === false ? [] : 'largest first').join(', ');
+      return `<ol class="bar-list" data-ads="Bar chart (chart tokens)" aria-label="${esc(about)}">${d.items.map((it) => `<li class="bar-row" data-tip="${esc(`${it.label}: ${withUnit(fmtNum(it.value), d.unit)}, ${Math.round((it.value / total) * 100)}% of total`)}"><span class="bar-label">${esc(it.label)}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${((Math.max(0, it.value) / max) * 100).toFixed(1)}%"></span></span><span class="bar-value">${fmtNum(it.value)}</span></li>`).join('')}</ol>`;
     },
     table(p, d, v) {
+      // Typed tables start in the order they were typed (no sort) until a heading is clicked.
       const sort = v.sort || d.sort;
-      const col = d.columns.find((c) => c.key === sort.key) || d.columns[0];
-      const rows = d.rows.slice().sort((a, b) => compare(a, b, col) * (sort.dir === 'asc' ? 1 : -1));
+      const col = sort ? d.columns.find((c) => c.key === sort.key) || d.columns[0] : null;
+      const rows = sort ? d.rows.slice().sort((a, b) => compare(a, b, col) * (sort.dir === 'asc' ? 1 : -1)) : d.rows;
       const size = p.span >= 8 ? 8 : 5;
       const pages = Math.max(1, Math.ceil(rows.length / size));
       const page = clamp(v.page, 1, pages);
       v.page = page;
       const slice = rows.slice((page - 1) * size, page * size);
       const th = d.columns.map((c) => {
-        const active = c.key === col.key;
+        const active = !!col && c.key === col.key;
         const ariaSort = active ? ` aria-sort="${sort.dir === 'asc' ? 'ascending' : 'descending'}"` : '';
         return `<th scope="col"${c.num ? ' class="num"' : ''}${ariaSort}><button type="button" class="th-sort" data-act="sort" data-pid="${p.id}" data-key="${c.key}">${esc(c.label)}${icon(active && sort.dir === 'desc' ? 'sort-descending' : 'sort-ascending')}</button></th>`;
       }).join('');
       const tr = (r) => `<tr>${d.columns.map((c) => `<td${c.num ? ' class="num"' : ''}>${cell(r, c)}</td>`).join('')}</tr>`;
       // Status counts as lozenges with a trailing metric, above the table.
-      const counts = d.columns.some((c) => c.kind === 'status')
-        ? `<ul class="status-summary" aria-label="${esc(cap(d.noun))} by status">${Object.keys(STATUS).map((k) => {
-          const n = d.rows.filter((r) => r.status === k).length;
-          return n ? `<li>${lozenge(STATUS[k][0], STATUS[k][1], { metric: n })}</li>` : '';
-        }).join('')}</ul>` : '';
-      return `${counts}<div class="table-wrap" data-ads="DynamicTable" tabindex="0" role="region" aria-label="${esc(p.title)}"><table class="dtable"><caption class="visually-hidden">${esc(p.title)}, sorted by ${esc(col.label)}, ${sort.dir === 'asc' ? 'ascending' : 'descending'}</caption><thead><tr>${th}</tr></thead><tbody>${slice.map(tr).join('')}</tbody></table></div>${pages > 1 ? paginationHTML(p, page, pages) : ''}`;
+      const sc = statusCounts(d);
+      const counts = sc.length
+        ? `<ul class="status-summary" aria-label="${esc(cap(d.noun))} by status">${sc.map(([t, tone, n]) => `<li>${lozenge(t, tone, { metric: n })}</li>`).join('')}</ul>` : '';
+      return `${counts}<div class="table-wrap" data-ads="DynamicTable" tabindex="0" role="region" aria-label="${esc(p.title)}"><table class="dtable"><caption class="visually-hidden">${esc(p.title)}${col ? `, sorted by ${esc(col.label)}, ${sort.dir === 'asc' ? 'ascending' : 'descending'}` : ''}</caption><thead><tr>${th}</tr></thead><tbody>${slice.map(tr).join('')}</tbody></table></div>${pages > 1 ? paginationHTML(p, page, pages) : ''}`;
     },
     list(p, d) {
-      return `<ol class="rank-list">${d.items.map((it, i) => `<li class="rank-item"><span class="rank-num">${i + 1}</span><span class="rank-label" data-tooltip-overflow>${esc(it.label)}</span><span class="badge" data-ads="Badge"><span class="visually-hidden">${fmtNum(it.value)} ${d.unit}</span><span aria-hidden="true">${fmtNum(it.value)}</span></span><button type="button" class="btn btn-compact" data-act="noop" data-ads="Button (default, compact)" aria-label="${esc(d.action)}: ${esc(it.label)}">${esc(d.action)}</button></li>`).join('')}</ol>`;
+      return `<ol class="rank-list">${d.items.map((it, i) => {
+        const badge = it.value != null ? `<span class="badge" data-ads="Badge"><span class="visually-hidden">${esc(withUnit(fmtNum(it.value), d.unit))}</span><span aria-hidden="true">${fmtNum(it.value)}</span></span>` : '';
+        const button = d.action ? `<button type="button" class="btn btn-compact" data-act="noop" data-ads="Button (default, compact)" aria-label="${esc(d.action)}: ${esc(it.label)}">${esc(d.action)}</button>` : '';
+        return `<li class="rank-item"><span class="rank-num">${i + 1}</span><span class="rank-label" data-tooltip-overflow>${esc(it.label)}</span>${badge}${button}</li>`;
+      }).join('')}</ol>`;
     },
     progress(p, d) {
       const reached = d.value >= d.target;
       const gap = Math.max(1, Math.round(d.target - d.value));
       return `<div class="progress-block">
         <p class="metric-value"><span class="metric-number metric-number-medium" data-ads="MetricText (medium)">${fmtVal(d.value, 'pct')}</span><span class="metric-unit">${esc(d.note)}</span></p>
-        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.value)}" aria-label="${esc(p.title)}" data-ads="ProgressBar${reached ? ' (success)' : ''}"><span class="progress-fill${reached ? ' is-success' : ''}" style="width:${clamp(d.value, 0, 100).toFixed(1)}%"></span><span class="progress-mark" style="left:${d.target}%" data-tooltip="Target ${d.target}%"></span></div>
-        <p class="progress-note">${reached ? `Target of ${d.target}% reached` : `Target ${d.target}% · ${gap} ${gap === 1 ? 'point' : 'points'} to go`}</p>
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(d.value)}" aria-label="${esc(p.title)}" data-ads="ProgressBar${reached ? ' (success)' : ''}"><span class="progress-fill${reached ? ' is-success' : ''}" style="width:${clamp(d.value, 0, 100).toFixed(1)}%"></span><span class="progress-mark" style="left:${clamp(d.target, 0, 100)}%" data-tooltip="Target ${fmtVal(d.target, 'pct')}"></span></div>
+        <p class="progress-note">${reached ? `Target of ${fmtVal(d.target, 'pct')} reached` : `Target ${fmtVal(d.target, 'pct')} · ${gap} ${gap === 1 ? 'point' : 'points'} to go`}</p>
       </div>`;
     },
     message(p) {
@@ -664,8 +911,8 @@
       const tabs = [['summary', 'Summary', 'ai-generative-text-summary'], ['sources', 'Sources', 'link']];
       const tablist = `<div class="tablist rovo-tabs" role="tablist" aria-label="${esc(p.title)}" data-ads="Tabs">${tabs.map(([k, l, ic]) => `<button type="button" class="tab" role="tab" id="rt-${p.id}-${k}" aria-selected="${k === tab}" aria-controls="rp-${p.id}" tabindex="${k === tab ? 0 : -1}" data-act="rovo-tab" data-pid="${p.id}" data-tab="${k}">${icon(ic)}<span>${l}</span>${k === 'sources' ? `<span class="badge" data-ads="Badge">${d.sources.length}</span>` : ''}</button>`).join('')}</div>`;
       const main = tab === 'sources'
-        ? `<ul class="rovo-sources">${d.sources.map((s) => `<li class="rovo-source">${icon(s.icon)}<span><a class="link" href="#" data-act="noop" data-ads="Link">${esc(s.name)}</a><span class="rovo-source-meta">${esc(s.meta)}</span></span></li>`).join('')}</ul>`
-        : `<p class="rovo-lead">${esc(d.lead)}</p><ul class="rovo-points">${d.points.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+        ? (d.sources.length ? `<ul class="rovo-sources">${d.sources.map((s) => `<li class="rovo-source">${icon(s.icon)}<span><a class="link" href="#" data-act="noop" data-ads="Link">${esc(s.name)}</a>${s.meta ? `<span class="rovo-source-meta">${esc(s.meta)}</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="rovo-source-meta">No sources listed.</p>')
+        : `${d.lead ? `<p class="rovo-lead">${esc(d.lead)}</p>` : ''}${d.points.length ? `<ul class="rovo-points">${d.points.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`;
       const fb = (val, label, ic) => `<button type="button" class="btn btn-subtle btn-icon btn-compact" data-act="feedback" data-pid="${p.id}" data-value="${val}" aria-pressed="${v.feedback === val}" aria-label="${label}" data-tooltip="${label}">${icon(ic)}</button>`;
       return `<div class="rovo" data-ads="Rovo summary (Atlassian AI answer pattern)">
         ${tablist}
@@ -686,11 +933,31 @@
     if (c.kind === 'status') return (STATUS[a.status][2] - STATUS[b.status][2]) || (b.days - a.days);
     const x = a[c.key];
     const y = b[c.key];
-    return typeof x === 'number' ? x - y : String(x).localeCompare(String(y));
+    if (c.kind === 'tag') return (toneRank(x) - toneRank(y)) || String(x).localeCompare(String(y));
+    if (c.kind === 'num') {
+      const p = toNum(x);
+      const q = toNum(y);
+      return isNaN(p) ? (isNaN(q) ? 0 : 1) : isNaN(q) ? -1 : p - q;
+    }
+    return typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'en', { numeric: true });
+  }
+
+  // Lozenges with a count of each status, above a table: the sample statuses,
+  // or the words in a typed table's status column (up to 8 different ones).
+  function statusCounts(d) {
+    const col = d.columns.find((c) => c.kind === 'status' || c.kind === 'tag');
+    if (!col) return [];
+    if (col.kind === 'status') return Object.keys(STATUS).map((k) => [STATUS[k][0], STATUS[k][1], d.rows.filter((r) => r.status === k).length]).filter((x) => x[2]);
+    const m = new Map();
+    d.rows.forEach((r) => { const t = String(r[col.key] || '').trim(); if (t) m.set(t, (m.get(t) || 0) + 1); });
+    if (m.size > 8) return [];
+    return Array.from(m, ([t, n]) => [t, toneFor(t), n]).sort((a, b) => TONE_ORDER.indexOf(a[1]) - TONE_ORDER.indexOf(b[1]));
   }
 
   function cell(r, c) {
     const v = r[c.key];
+    if (v == null || v === '') return '';
+    if (c.kind === 'tag') return lozenge(v, toneFor(v));
     if (c.kind === 'link') return `<a class="link" href="#" data-act="noop" data-ads="Link">${esc(v)}</a>`;
     if (c.kind === 'person') {
       const [bg, fg] = AVATAR[hash(v) % AVATAR.length];
@@ -722,8 +989,8 @@
 
   function trendTable(d) {
     return simpleTable(
-      [d.weekly ? 'Week of' : 'Date'].concat(d.series.map((s) => s.name)),
-      d.x.map((x, i) => [fmtDay(x)].concat(d.series.map((s) => fmtVal(s.points[i], d.fmt)))),
+      [d.xTitle || 'Label'].concat(d.series.map((s) => s.name)),
+      d.labels.map((l, i) => [l].concat(d.series.map((s) => fmtVal(s.points[i], d.fmt)))),
       d.series.map((_, i) => i + 1)
     );
   }
@@ -734,7 +1001,7 @@
       const b = s.points[s.points.length - 1];
       const dir = b > a ? 'rose' : b < a ? 'fell' : 'held steady';
       return `${s.name} ${dir} from ${fmtVal(a, d.fmt)} to ${fmtVal(b, d.fmt)}`;
-    }).join('; ') + ` (${d.desc.toLowerCase()}).`;
+    }).join('; ') + (d.desc ? ` (${lc(d.desc)}).` : '.');
   }
 
   function skeletonHTML(type) {
@@ -758,16 +1025,18 @@
   function generatingHTML(d) {
     const s = (w) => `<span class="skel" style="width:${w};height:.75rem"></span>`;
     const n = d && d.sources ? d.sources.length : 3;
-    return `<div class="skel-stack rovo-generating" aria-busy="true" data-ads="Skeleton"><p class="rovo-thinking" role="status">${icon('ai-sparkle')}<span>Reading ${n} sources</span></p>${s('92%')}${s('84%')}${s('60%')}</div>`;
+    return `<div class="skel-stack rovo-generating" aria-busy="true" data-ads="Skeleton"><p class="rovo-thinking" role="status">${icon('ai-sparkle')}<span>${n ? `Reading ${plural(n, 'source')}` : 'Writing the summary'}</span></p>${s('92%')}${s('84%')}${s('60%')}</div>`;
   }
 
   function errorHTML(p) {
     return `<div class="section-message section-message-error" role="alert" data-ads="SectionMessage (error)">${icon('status-error')}<div class="sm-content"><p class="sm-title">This panel didn't load</p><p>The data source didn't respond. Other panels aren't affected.</p><div class="sm-actions"><button type="button" class="btn btn-compact" data-act="retry" data-pid="${p.id}">${icon('refresh')}<span>Try again</span></button></div></div></div>`;
   }
 
-  function emptyHTML() {
-    const filtered = !filtersAtDefault();
-    return `<div class="empty-state" data-ads="EmptyState">${icon('search')}<h3 class="empty-title">Nothing to show</h3><p class="empty-desc">${filtered ? 'No data matches these filters. Try another space or a longer period.' : 'There is no data for this panel yet.'}</p>${filtered ? '<button type="button" class="btn" data-act="reset-filters">Reset filters</button>' : ''}</div>`;
+  function emptyHTML(p) {
+    // Typed data ignores the filters, so only sample panels offer to reset them.
+    const filtered = !filtersAtDefault() && p.data !== 'custom';
+    const hint = S.filterBar ? 'Try other choices.' : 'Try another space or a longer period.';
+    return `<div class="empty-state" data-ads="EmptyState">${icon('search')}<h3 class="empty-title">Nothing to show</h3><p class="empty-desc">${filtered ? `No data matches these filters. ${hint}` : 'There is no data for this panel yet.'}</p>${filtered ? '<button type="button" class="btn" data-act="reset-filters">Reset filters</button>' : ''}</div>`;
   }
 
   function emptyDashHTML() {
@@ -784,7 +1053,8 @@
   function yScale(values, fmt) {
     let lo = Math.min.apply(null, values);
     let hi = Math.max.apply(null, values);
-    if (fmt === 'pct') { lo = Math.max(0, lo - 4); hi = Math.min(100, hi + 4); } else { lo = 0; }
+    // Percentages stay within 0 to 100 unless a value goes past; numbers start at zero (or below, for negatives).
+    if (fmt === 'pct') { lo = lo < 0 ? lo - 4 : Math.max(0, lo - 4); hi = hi > 100 ? hi + 4 : Math.min(100, hi + 4); } else { lo = Math.min(0, lo); }
     const step = niceStep(hi - lo || 1, 4);
     lo = Math.floor(lo / step) * step;
     hi = Math.ceil(hi / step) * step;
@@ -804,7 +1074,7 @@
     const W = Math.max(240, el.clientWidth);
     const H = el.clientHeight || 200;
     const m = { t: 8, r: 52, b: 24, l: 44 };
-    const n = d.x.length;
+    const n = d.labels.length;
     const { lo, hi, ticks } = yScale([].concat.apply([], d.series.map((s) => s.points)), d.fmt);
     const X = (i) => m.l + (n <= 1 ? 0 : (i * (W - m.l - m.r)) / (n - 1));
     const Y = (v) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
@@ -816,7 +1086,7 @@
     const xi = n <= 1 ? [0] : [0, Math.floor((n - 1) / 2), n - 1];
     xi.forEach((i, k) => {
       const anchor = k === 0 ? 'start' : k === xi.length - 1 ? 'end' : 'middle';
-      s += `<text class="axis-label" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${fmtDay(d.x[i])}</text>`;
+      s += `<text class="axis-label" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${esc(d.labels[i])}</text>`;
     });
     const ends = [];
     d.series.forEach((se) => {
@@ -863,7 +1133,7 @@
     line.setAttribute('x2', x);
     $$('circle', g).forEach((dot, si) => { dot.setAttribute('cx', x); dot.setAttribute('cy', c.Y(c.d.series[si].points[i])); });
     const tt = el.querySelector('.chart-tooltip');
-    tt.innerHTML = `<p class="tt-title">${c.d.weekly ? 'Week of ' : ''}${fmtDay(c.d.x[i])}</p>${c.d.series.map((s) => `<p class="tt-row"><span class="swatch" style="background:${CAT[s.color]}"></span>${esc(s.name)}<b>${fmtVal(s.points[i], c.d.fmt)}</b></p>`).join('')}`;
+    tt.innerHTML = `<p class="tt-title">${esc((c.d.tipPrefix || '') + c.d.labels[i])}</p>${c.d.series.map((s) => `<p class="tt-row"><span class="swatch" style="background:${CAT[s.color]}"></span>${esc(s.name)}<b>${fmtVal(s.points[i], c.d.fmt)}</b></p>`).join('')}`;
     tt.hidden = false;
     const tw = tt.offsetWidth;
     let left = x + 12;
@@ -1083,7 +1353,7 @@
   function duplicatePanel(id) {
     const ps = dash().panels;
     const i = ps.findIndex((p) => p.id === id);
-    const copy = Object.assign({}, ps[i], { id: uid(), title: `${ps[i].title} (copy)` });
+    const copy = Object.assign({}, ps[i], { id: uid(), title: `${ps[i].title} (copy)`, custom: ps[i].custom ? Object.assign({}, ps[i].custom) : null });
     ps.splice(i + 1, 0, copy);
     save();
     pendingFocus = `#pt-${copy.id}`;
@@ -1105,9 +1375,22 @@
   function openPanelDialog(pid, opener) {
     const existing = pid ? findPanel(pid) : null;
     const returnTo = opener || (pid ? $(`[data-menu="panel"][data-pid="${pid}"]`) : null);
-    const draft = existing ? Object.assign({}, existing) : { type: 'metric', data: 'articles', span: 3, title: DATASETS.articles.label, state: 'normal', body: '', info: INFO.articles, status: '', skill: null };
+    const draft = existing ? Object.assign({}, existing) : { type: 'metric', data: 'articles', span: 3, title: DATASETS.articles.label, state: 'normal', body: '', info: INFO.articles, status: '', skill: null, source: '', custom: null };
     const opts = (list) => list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
-    const select = (id, name, inner) => `<span class="select-wrap"><select id="${id}" class="select" name="${name}">${inner}</select>${icon('chevron-down')}</span>`;
+    const select = (id, name, inner, extra) => `<span class="select-wrap"><select id="${id}" class="select" name="${name}"${extra || ''}>${inner}</select>${icon('chevron-down')}</span>`;
+    // "Your own data": one group of fields per panel type, named type_field.
+    const ownField = (type, f) => {
+      const id = `pd-${type}-${f.k}`;
+      const name = `${type}_${f.k}`;
+      const by = f.help ? ` aria-describedby="${id}-help"` : '';
+      const ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+      if (f.kind === 'check') return `<label class="check-field" data-ads="Checkbox"><input type="checkbox" id="${id}" name="${name}"><span>${esc(f.label)}</span></label>`;
+      const control = f.kind === 'area' ? `<textarea id="${id}" class="textfield textarea textarea-data" name="${name}" rows="${f.rows || 3}" spellcheck="false"${ph}${by}></textarea>`
+        : f.kind === 'select' ? select(id, name, opts(f.options), by)
+          : `<input id="${id}" class="textfield" name="${name}" autocomplete="off"${ph}${by}>`;
+      return `<div class="field"><label class="field-label" for="${id}">${esc(f.label)}</label>${control}${f.help ? `<p class="field-help" id="${id}-help">${esc(f.help)}</p>` : ''}</div>`;
+    };
+    const ownGroup = (type) => `<div class="own-group" data-own-type="${type}" hidden>${OWN[type].map((f) => (Array.isArray(f) ? `<div class="field-row">${f.map((g) => ownField(type, g)).join('')}</div>` : ownField(type, f))).join('')}<p class="field-help own-read" data-own-read="${type}" aria-live="polite"></p></div>`;
     const dlg = document.createElement('dialog');
     dlg.className = 'modal';
     dlg.setAttribute('aria-labelledby', 'pd-heading');
@@ -1117,9 +1400,12 @@
       <div class="modal-body">
         <fieldset><legend class="field-label">Type</legend><div class="type-grid">${Object.keys(TYPES).map((k) => `<label class="type-card"><input type="radio" name="ptype" value="${k}"${k === draft.type ? ' checked' : ''}>${icon(TYPES[k].icon)}<span class="type-name">${TYPES[k].name}</span><span class="type-desc">${TYPES[k].desc}</span></label>`).join('')}</div></fieldset>
         <div class="field-row">
-          <div class="field"><label class="field-label" for="pd-data">Data</label>${select('pd-data', 'pdata', '')}</div>
+          <div class="field"><label class="field-label" for="pd-data">Data</label>${select('pd-data', 'pdata', '', ' aria-describedby="pd-data-help"')}</div>
           <div class="field"><label class="field-label" for="pd-span">Width</label>${select('pd-span', 'pspan', opts(SPANS))}</div>
         </div>
+        <p class="field-help" id="pd-data-help" data-not="message">A sample set changes with the filters. Your own data shows exactly what you type or paste. It stays in this browser, nothing is sent anywhere, and it goes into the exports.</p>
+        <fieldset class="own-data" data-own hidden><legend class="field-label">Your own data</legend>${Object.keys(OWN).map(ownGroup).join('')}</fieldset>
+        <div class="field" data-not="message"><label class="field-label" for="pd-source">Where the real data comes from</label><input id="pd-source" class="textfield" name="psource" maxlength="200" autocomplete="off" placeholder="For example: Confluence analytics, weekly export" aria-describedby="pd-source-help"><p class="field-help" id="pd-source-help">Shown under the panel and in the layout spec, so whoever builds the page knows what to connect it to.</p></div>
         <div class="field"><label class="field-label" for="pd-title">Title</label><input id="pd-title" class="textfield" name="ptitle" maxlength="80"></div>
         <div class="field" data-only="message"><label class="field-label" for="pd-body">Text</label><textarea id="pd-body" class="textfield textarea" name="pbody" rows="3"></textarea></div>
         <div class="field-row" data-not="message">
@@ -1146,9 +1432,13 @@
       F(name).innerHTML = opts(list);
       F(name).value = list.some((o) => o[0] === keep) ? keep : fallback;
     };
+    // The Data list: Your own data first (not for notes), then the sample sets.
     const fillData = (type, keep) => {
       const keys = Object.keys(DATASETS).filter((k) => DATASETS[k].type === type);
-      fill('pdata', keys.map((k) => [k, DATASETS[k].label]), keep, keys[0]);
+      const samples = opts(keys.map((k) => [k, DATASETS[k].label]));
+      const own = type !== 'message';
+      F('pdata').innerHTML = own ? `<option value="custom">Your own data</option><optgroup label="Sample data">${samples}</optgroup>` : samples;
+      F('pdata').value = own && keep === 'custom' ? 'custom' : keys.indexOf(keep) > -1 ? keep : keys[0];
     };
     const statusList = (type) => [['', 'None']].concat(
       Object.keys(PANEL_STATUS).map((k) => [k, PANEL_STATUS[k][0]]),
@@ -1171,17 +1461,71 @@
         ? 'On track at or above the target, At risk within 5 points, Off track below that.'
         : s ? `Preview: ${lozenge(s[0], s[1], { icon: s[2] })}` : st === 'custom' ? 'Type the status text.' : 'An optional lozenge beside the title.';
     };
+
+    // Your own data: read and write the fields, show what they read as.
+    const ownEl = (type, k) => F(`${type}_${k}`);
+    const getOwn = (type) => {
+      const o = {};
+      ownKeys(type).forEach((k) => { const el = ownEl(type, k); o[k] = el.type === 'checkbox' ? el.checked : el.value; });
+      return o;
+    };
+    let statusTouched = false;
+    const refreshStatusCols = (keep) => {
+      const head = (parseGrid(ownEl('table', 'grid').value)[0] || []).filter(Boolean);
+      const sel = ownEl('table', 'status');
+      let cur = keep != null ? keep : sel.value;
+      if (head.indexOf(cur) < 0 && !statusTouched) cur = head.find((h) => /^(status|state)$/i.test(h)) || '';
+      sel.innerHTML = opts([['', 'None']].concat(head.map((h) => [h, h])));
+      sel.value = head.indexOf(cur) > -1 ? cur : '';
+    };
+    const setOwn = (type, c) => {
+      ownKeys(type).forEach((k) => {
+        const el = ownEl(type, k);
+        if (el.type === 'checkbox') el.checked = !!c[k];
+        else if (!(type === 'table' && k === 'status')) el.value = c[k] == null ? '' : c[k];
+      });
+      if (type === 'table') refreshStatusCols(c.status || '');
+    };
+    let submitted = false; // after a failed Save, the field with the problem is marked
+    const showRead = (type) => {
+      const r = ownRead(type, getOwn(type));
+      const out = dlg.querySelector(`[data-own-read="${type}"]`);
+      out.textContent = r.problem || r.note || '';
+      out.classList.toggle('is-problem', !!r.problem);
+      ownKeys(type).forEach((k) => {
+        const el = ownEl(type, k);
+        if (submitted && r.problem && k === r.field) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+      });
+      return r;
+    };
+    // Each type's fields fill once per dialog: from this panel's own data, or
+    // from the sample set picked last, so there is a working example to edit.
+    const filled = {};
+    let lastSample = draft.data !== 'custom' ? draft.data : null;
+    const ensureOwn = (type) => {
+      if (filled[type]) return;
+      filled[type] = true;
+      const mine = existing && existing.custom && (existing.custom.type || existing.type) === type;
+      const key = lastSample && DATASETS[lastSample] && DATASETS[lastSample].type === type ? lastSample : Object.keys(DATASETS).find((k) => DATASETS[k].type === type);
+      setOwn(type, mine ? existing.custom : ownFrom(type, DATASETS[key].build(sampleFilters())));
+    };
+
     const sync = () => {
       const type = F('ptype').value;
+      const own = F('pdata').value === 'custom';
       dlg.querySelector('[data-only="message"]').hidden = type !== 'message';
       $$('[data-not="message"]', dlg).forEach((n) => { n.hidden = type === 'message'; });
       $$('[data-custom-status]', dlg).forEach((n) => { n.hidden = F('pstatus').value !== 'custom'; });
       $$('[data-skill]', dlg).forEach((n) => { n.hidden = !F('pskill').value; });
+      dlg.querySelector('[data-own]').hidden = !own;
+      $$('[data-own-type]', dlg).forEach((n) => { n.hidden = !own || n.dataset.ownType !== type; });
+      if (own) { ensureOwn(type); showRead(type); }
       preview();
     };
     fillData(draft.type, draft.data);
     fillTypeLists(draft.type, draft.status || '', draft.state || 'normal');
     F('pspan').value = String(draft.span);
+    F('psource').value = draft.source || '';
     F('ptitle').value = draft.title;
     F('pbody').value = draft.body || '';
     F('pinfo').value = draft.info || '';
@@ -1195,19 +1539,31 @@
     F('ptitle').addEventListener('input', () => { titleTouched = true; });
     F('pinfo').addEventListener('input', () => { infoTouched = true; });
     F('pstatustext').addEventListener('input', preview);
+    let readTimer = 0;
+    form.addEventListener('input', (e) => {
+      const g = e.target.closest('[data-own-type]');
+      if (!g) return;
+      if (e.target.name === 'table_grid') refreshStatusCols();
+      clearTimeout(readTimer);
+      readTimer = setTimeout(() => showRead(g.dataset.ownType), 300);
+    });
     form.addEventListener('change', (e) => {
       const name = e.target.name;
+      if (name === 'table_status') statusTouched = true;
       if (name === 'ptype') {
-        fillData(e.target.value);
+        fillData(e.target.value, F('pdata').value === 'custom' ? 'custom' : null);
         fillTypeLists(e.target.value, F('pstatus').value, F('pstate').value);
         if (!existing) F('pspan').value = String(TYPES[e.target.value].span);
       }
+      if ((name === 'ptype' || name === 'pdata') && F('pdata').value !== 'custom') lastSample = F('pdata').value;
       if (name === 'pskill' || name === 'pskillname' || name === 'pskillicon') {
         skillTouched = true;
         if (name === 'pskill' && F('pskill').value && !F('pskillname').value.trim()) F('pskillname').value = skillFor(F('pdata').value).name;
       }
-      if (name === 'ptype' || name === 'pdata') {
-        if (!titleTouched) F('ptitle').value = DATASETS[F('pdata').value].label;
+      // Picking a sample set fills in its title, info and skill (until you change them).
+      const ds = DATASETS[F('pdata').value];
+      if ((name === 'ptype' || name === 'pdata') && ds) {
+        if (!titleTouched) F('ptitle').value = ds.label;
         if (!infoTouched) F('pinfo').value = INFO[F('pdata').value] || '';
         if (!skillTouched) setSkill(defaultSkill(F('ptype').value, F('pdata').value));
       }
@@ -1217,13 +1573,22 @@
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const type = F('ptype').value;
-      const data = F('pdata').value;
       const note = type === 'message';
+      const own = F('pdata').value === 'custom' && !note;
+      const data = own ? 'custom' : F('pdata').value;
+      if (own) {
+        submitted = true;
+        const r = showRead(type);
+        if (r.problem) { ownEl(type, r.field).focus(); return; }
+      }
       const values = {
         type,
         data,
+        // Typed data is kept even when a sample set is picked, so switching back restores it.
+        custom: own ? Object.assign({ type }, getOwn(type)) : (existing && existing.custom) || null,
+        source: note ? '' : F('psource').value.trim(),
         span: +F('pspan').value,
-        title: F('ptitle').value.trim() || DATASETS[data].label,
+        title: F('ptitle').value.trim() || (DATASETS[data] ? DATASETS[data].label : TYPES[type].name),
         state: F('pstate').value,
         body: F('pbody').value,
         info: note ? '' : F('pinfo').value.trim(),
@@ -1234,6 +1599,7 @@
       };
       let id;
       if (existing) { Object.assign(existing, values); id = existing.id; } else { id = uid(); dash().panels.push(Object.assign({ id }, values)); }
+      VIEW.delete(id); // a new table starts unsorted, on page 1
       save();
       dlg.close();
       pendingFocus = `[data-menu="panel"][data-pid="${id}"]`;
@@ -1244,12 +1610,76 @@
       flag(existing ? 'Panel updated' : 'Panel added');
     });
     dlg.addEventListener('close', () => {
+      clearTimeout(readTimer);
       dlg.remove();
       if (returnTo && returnTo.isConnected && (!document.activeElement || document.activeElement === document.body)) returnTo.focus();
     });
     dlg.showModal();
     const checked = dlg.querySelector('input[name="ptype"]:checked');
     if (checked) checked.focus();
+  }
+
+  /* ---------- Filter bar dialog (ModalDialog) ---------- */
+  // Rename the two filters and their choices, for show. Sample panels map each
+  // choice to a sample period and space by position; typed panels ignore them.
+  function openFilterDialog(opener) {
+    const defs = filterDefs();
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal';
+    dlg.setAttribute('aria-labelledby', 'fd-heading');
+    dlg.setAttribute('data-ads', 'ModalDialog');
+    const group = (i) => `<fieldset class="filter-def"><legend class="field-label">Filter ${i + 1}</legend>
+        <div class="field"><label class="field-label" for="fd-name-${i}">Name</label><input id="fd-name-${i}" class="textfield" name="name${i}" maxlength="40" autocomplete="off" value="${esc(defs[i].label)}"></div>
+        <div class="field"><label class="field-label" for="fd-opts-${i}">Choices</label><textarea id="fd-opts-${i}" class="textfield textarea" name="opts${i}" rows="5" aria-describedby="fd-help">${esc(defs[i].options.join('\n'))}</textarea></div>
+      </fieldset>`;
+    dlg.innerHTML = `<form class="modal-form" novalidate>
+      <div class="modal-header"><h2 class="modal-title" id="fd-heading">Edit filters</h2><button type="button" class="btn btn-subtle btn-icon" data-close aria-label="Close" data-tooltip="Close">${icon('cross')}</button></div>
+      <div class="modal-body">
+        <p>Rename the filters and their choices to match the dashboard you want. They are for show: sample panels still change when you pick a choice, and panels with your own data stay as typed.</p>
+        <div class="field-row">${group(0)}${group(1)}</div>
+        <p class="field-help" id="fd-help">One choice per line; the first one is selected to start. Leave a name empty to hide that filter.</p>
+        <p class="field-help own-read is-problem" data-fd-error aria-live="polite"></p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-subtle modal-footer-start" data-original${S.filterBar ? '' : ' disabled'}>Use the original filters</button><button type="button" class="btn btn-subtle" data-close>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+    </form>`;
+    document.body.appendChild(dlg);
+    const form = dlg.querySelector('form');
+    const F = (n) => form.elements.namedItem(n);
+    const finish = (msg) => {
+      VIEW.forEach((v) => { v.page = 1; });
+      save();
+      pendingFocus = '[data-act="edit-filters"]';
+      dlg.close();
+      if (document.activeElement) document.activeElement.blur();
+      render();
+      flag(msg);
+    };
+    dlg.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) dlg.close(); });
+    dlg.querySelector('[data-original]').addEventListener('click', () => { S.filterBar = null; S.pick = [1, 0]; finish('Original filters back'); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const next = [0, 1].map((i) => ({ label: F(`name${i}`).value.trim(), options: linesOf(F(`opts${i}`).value).slice(0, 30) }));
+      const missing = next.findIndex((f) => f.label && !f.options.length);
+      [0, 1].forEach((i) => F(`opts${i}`).removeAttribute('aria-invalid'));
+      if (missing > -1) {
+        F(`opts${missing}`).setAttribute('aria-invalid', 'true');
+        dlg.querySelector('[data-fd-error]').textContent = `Add at least one choice for “${next[missing].label}”.`;
+        F(`opts${missing}`).focus();
+        return;
+      }
+      S.filterBar = next;
+      S.pick = [0, 0];
+      finish(next.some((f) => f.label) ? 'Filters updated' : 'Filters hidden');
+    });
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      if (!document.activeElement || document.activeElement === document.body) {
+        const back = opener && opener.isConnected ? opener : $('[data-act="edit-filters"]');
+        if (back) back.focus();
+      }
+    });
+    dlg.showModal();
+    F('name0').focus();
   }
 
   /* ---------- Flags ---------- */
@@ -1323,7 +1753,8 @@
   the tooltip text (position bottom).
   The skills tag and the generative border are look-alikes of Atlassian-only
   Rovo components, drawn from public Rovo tokens. Use the real ones.
-  All numbers are sample data.
+  All numbers are sample data or placeholders typed into the kit. The text
+  after "Source" under a panel says where its real data comes from.
   For dark mode, set data-color-mode="dark" on the html element.
 -->
 <style>
@@ -1380,21 +1811,31 @@ ${page.outerHTML}
   }
 
   function sampleFor(p) {
-    const d = DATASETS[p.data].build(S.filters);
+    const d = buildData(p);
     if (p.type === 'trend') {
-      return { fmt: d.fmt, unit: d.unit, interval: d.weekly ? 'week' : 'day', x: d.x.map((x) => x.toISOString().slice(0, 10)), series: d.series.map((s) => ({ name: s.name, colorToken: CAT[s.color], points: s.points })) };
+      const out = { fmt: d.fmt, unit: d.unit || null, labels: d.labels, series: d.series.map((s) => ({ name: s.name, colorToken: CAT[s.color], points: s.points })) };
+      if (d.x) Object.assign(out, { interval: d.weekly ? 'week' : 'day', x: d.x.map((x) => x.toISOString().slice(0, 10)) });
+      return out;
     }
     if (p.type === 'table') {
+      if (p.data === 'custom') {
+        return {
+          columns: d.columns.map((c) => ({ label: c.label, kind: c.kind === 'tag' ? 'status (Lozenge)' : c.kind === 'link' ? 'link (Link)' : c.kind === 'num' ? 'number, right-aligned' : 'text' })),
+          defaultSort: null,
+          rows: d.rows.map((r) => d.columns.map((c) => r[c.key])),
+          lozengeRule: d.columns.some((c) => c.kind === 'tag') ? TONE_RULE : undefined,
+        };
+      }
       return { columns: d.columns, defaultSort: d.sort, rows: d.rows.map((r) => ({ title: r.title, space: r.space, owner: r.owner, days: r.days, status: STATUS[r.status][0], views: r.views })) };
     }
     if (p.type === 'metric') {
-      return { value: Math.round(d.value * 10) / 10, previous: Math.round(d.prev * 10) / 10, format: d.fmt, unit: d.unit || null, goodDirection: d.good, comparison: d.compare };
+      return { value: Math.round(d.value * 10) / 10, previous: d.prev == null ? null : Math.round(d.prev * 10) / 10, format: d.fmt, unit: d.unit || null, goodDirection: d.good, comparison: d.compare || null };
     }
     return d;
   }
 
   function statusSpec(p) {
-    const s = statusOf(p, DATASETS[p.data].build(S.filters));
+    const s = statusOf(p, buildData(p));
     if (!s) return null;
     const out = { component: 'Lozenge', label: s[0], appearance: s[1], iconBefore: s[2] || null };
     if (p.status === 'auto') out.rule = 'On track at or above the target, At risk within 5 points, Off track below that';
@@ -1404,9 +1845,9 @@ ${page.outerHTML}
   function specJSON() {
     const d = dash();
     return JSON.stringify({
-      schema: 'adgdash/2',
+      schema: 'adgdash/3',
       generated: new Date().toISOString(),
-      note: 'All values are sample data. Replace each panel’s data source before building the page.',
+      note: 'Values are sample data or placeholders typed into the kit. Each panel’s realDataSource says where its real numbers come from; connect that before building the page.',
       designSystem: {
         tokens: KIT.tokens,
         icons: KIT.icons,
@@ -1421,10 +1862,9 @@ ${page.outerHTML}
         title: d.title,
         components: ['PageHeader', 'Breadcrumbs', 'Heading (large)', 'Lozenge', 'Tabs', 'Select', 'Button (subtle)', 'Tooltip'],
         dashboards: S.dashboards.map((x) => x.title),
-        filters: [
-          { id: 'period', label: 'Period', component: 'Select', options: PERIODS.map((x) => x.name), value: period(S.filters.period).name },
-          { id: 'space', label: 'Space', component: 'Select', options: SPACES.map((x) => x.name), value: space(S.filters.space).name },
-        ],
+        filters: filterDefs().map((f, i) => ({ label: f.label, component: 'Select', options: f.options, value: f.options[S.pick[i]] || null }))
+          .filter((f) => f.label && f.options.length),
+        filterNote: 'One filter bar for the whole page. Panels with sample data follow it; panels with typed data show fixed values in the kit, but their real data should follow the filters too.',
       },
       grid: {
         columns: 12,
@@ -1439,7 +1879,10 @@ ${page.outerHTML}
         title: p.title,
         span: p.span,
         width: (SPANS.find((s) => s[0] === p.span) || [0, ''])[1],
-        dataSource: p.data,
+        data: p.type === 'message' ? null : p.data === 'custom'
+          ? { kind: 'typed', note: 'Placeholder values typed into the kit to show the shape of the data.' }
+          : { kind: 'sample', dataset: p.data, label: DATASETS[p.data].label },
+        realDataSource: p.source || null,
         adsComponents: TYPES[p.type].ads,
         status: statusSpec(p),
         info: p.info ? { text: p.info, component: 'Button (subtle, icon-only, information-circle) with Tooltip, beside the title' } : null,
@@ -1513,11 +1956,14 @@ ${page.outerHTML}
         openPanelDialog(null, a);
         break;
       case 'reset-filters':
-        S.filters = Object.assign({}, DEFAULT_FILTERS);
+        S.pick = defaultPick();
         VIEW.forEach((v) => { v.page = 1; });
         save();
-        pendingFocus = '#f-period';
+        pendingFocus = '.filter-bar select';
         render();
+        break;
+      case 'edit-filters':
+        openFilterDialog(a);
         break;
       case 'as-table': {
         const v = view(pid);
@@ -1528,7 +1974,7 @@ ${page.outerHTML}
       }
       case 'sort': {
         const v = view(pid);
-        const cur = v.sort || DATA.get(pid).sort;
+        const cur = v.sort || DATA.get(pid).sort || {};
         const key = a.dataset.key;
         v.sort = { key, dir: cur.key === key && cur.dir === 'asc' ? 'desc' : 'asc' };
         v.page = 1;
@@ -1600,7 +2046,7 @@ ${page.outerHTML}
     const f = e.target.closest('[data-filter]');
     if (!f) return;
     const key = f.dataset.filter;
-    S.filters[key] = f.value;
+    S.pick[+key] = +f.value;
     VIEW.forEach((v) => { v.page = 1; });
     save();
     loading = true;
