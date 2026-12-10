@@ -9,23 +9,46 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-Version 1 works locally with 10 sample titles. They are placeholders, not
-Jonas's discs, and their Watched / Sealed / Loaned values are made up to show
-the design. `scan/` reads barcodes with the phone camera and writes rows for
-`collection.csv`. Not pushed or published, so the camera has not run on a real
-phone yet: it needs https, which only the published site gives.
+Live at www.spiiira.com/shelf/, with the scanner at /shelf/scan/. The sample
+titles are gone. The shelf holds the first three real discs, scanned with the
+phone on 2026-12-10 and identified from their barcodes alone.
+
+Two of the three have no spine yet, so the page draws its stand-in and says so.
 
 ## Next
 
-1. Publish, so Jonas can open `/shelf/scan/` on the phone and scan the shelf.
-2. Jonas scans the collection; the file it hands back seeds `collection.csv`.
-3. Source the artwork for those editions, about 25 at a time.
-4. A real spine for Oppenheimer, or drop the sample.
-5. Optional: the lookup relay, so titles appear while scanning rather than
+1. Spines for The Royal Tenenbaums and Rudolph: no flat scan exists online for
+   either, so the best source is a straight-on photo of Jonas's own case,
+   cropped to the spine. Same method as a SteelBook.
+2. A sharper front for Rudolph. The only flat art for this edition is 477x599,
+   which is soft on a good screen. A photo of the case front would beat it.
+3. Scan the rest of the collection, about 25 titles at a time.
+4. Optional: the lookup relay, so titles appear while scanning rather than
    afterwards. A Cloudflare Worker of ten lines, no secrets, calling
    UPCitemdb's free tier (100 lookups a day).
 
 ## Log
+
+### 2026-12-10: published, and the first three real discs
+
+- Merged and live. The link check failed once on the way, on README's link to
+  /shelf/, because it ran while the site was still publishing. Re-run: green.
+  Expect that on any PR that adds a page and links to its published address.
+- GitHub Pages serves the reader as `application/wasm`, which was the one thing
+  that could only be confirmed in production.
+- First real scan, three cases: the barcode alone identified the exact pressing
+  every time, Criterion edition and anniversary edition included. No misreads.
+  The phone recorded 13 digits where the case prints 12, which is correct.
+- All three rows came back with the case, disc and status columns empty, so
+  whether the tap-to-open row works on the phone is still unconfirmed.
+- Spines: only Ratatouille had a retail scan on dvdcover.com. Its spine needed
+  recutting by hand (x 454, width 34 of a 950px wrap; the automatic 4.5% took a
+  sliver of the back cover). The other two have no scan anywhere, Criterion
+  included, so they show the stand-in.
+- Rudolph's front is 477x599, the largest flat art that exists for this edition.
+  A 960x1200 listing photo was rejected: it is a shrink-wrapped case, not art.
+- The ten sample titles and their 19 images were removed. They are in git
+  history at b7253ce if they are ever wanted back.
 
 ### 2026-12-10: scanning with the phone camera
 
