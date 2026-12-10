@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1E1D20">
+<meta name="description" content="A shelf of Blu-ray, 4K UHD and SteelBook discs.">
+<title>Shelf</title>
+<link rel="stylesheet" href="tokens.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+
+<!-- Visit counter. Every page on this site has these two lines; stats are at
+     spiiira.goatcounter.com. It records the page address only. -->
+<script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="head">
+  <div>
+    <h1>Shelf</h1>
+    <p id="count" class="count" aria-live="polite">Loading</p>
+  </div>
+  <div class="head-actions">
+    <input id="search" class="search" type="search" placeholder="Search the shelf" aria-label="Search the shelf" autocomplete="off">
+    <button id="random" class="pick" type="button">Pick for me</button>
+  </div>
+</header>
+
+<main id="stage" class="stage">
+  <div id="scroller" class="scroller">
+    <div class="rail">
+      <ul id="shelf" class="shelf" aria-label="Discs"></ul>
+      <div class="board" aria-hidden="true"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div id="scrubber" class="scrubber" aria-hidden="true" hidden><div id="ticks" class="ticks"></div><div id="window" class="window"></div></div>
+  <p class="hint hint-mouse">Scroll to browse. Hover a spine to pull it out. Click to open it. Esc puts it back.</p>
+  <p class="hint hint-touch">Swipe to browse. Tap a case to open it.</p>
+</footer>
+
+<div id="peek" class="peek" aria-hidden="true">
+  <img id="peek-img" alt="">
+  <strong id="peek-title"></strong>
+  <span id="peek-sub"></span>
+</div>
+
+<dialog id="detail" class="detail" aria-labelledby="d-title">
+  <div id="d-stage" class="d-stage">
+    <div id="d-case" class="d-case">
+      <div id="d-disc" class="d-disc"></div>
+      <div id="d-spine" class="d-spine"></div>
+      <div class="d-front"><img id="d-front" alt=""></div>
+    </div>
+  </div>
+  <aside class="d-panel">
+    <div class="d-head">
+      <div>
+        <h2 id="d-title"></h2>
+        <p id="d-sub"></p>
+      </div>
+      <button id="d-close" class="btn-quiet d-close" type="button" aria-label="Put it back">&times;</button>
+    </div>
+    <div class="d-body">
+      <div id="d-tags" class="chips"></div>
+      <div id="d-status" class="nodes"></div>
+      <section>
+        <h3>In the case</h3>
+        <ul id="d-discs" class="discs"></ul>
+      </section>
+      <dl id="d-facts" class="facts"></dl>
+      <p id="d-notes" class="notes"></p>
+    </div>
+    <div class="d-foot">
+      <button id="d-prev" class="btn-quiet" type="button"></button>
+      <button id="d-next" class="btn-quiet" type="button"></button>
+    </div>
+  </aside>
+</dialog>
+
+<script src="csv.js?v=1"></script>
+<script src="shelf.js?v=1"></script>
+</body>
+</html>

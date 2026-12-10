@@ -12,6 +12,7 @@ Each web tool is a folder. The folder name is its address on the site, and the h
 | `toronto26/` | Toronto: photo gallery | [spiiira.com/toronto26](https://www.spiiira.com/toronto26/) |
 | `plates/` | MI Plates: a random Michigan vanity plate on every tap | [spiiira.com/plates](https://www.spiiira.com/plates/) |
 | `tinfoil/` | Tinfoil: conspiracy fridge magnet poetry | [spiiira.com/tinfoil](https://www.spiiira.com/tinfoil/) |
+| `shelf/` | Shelf: a Blu-ray, 4K and SteelBook collection as a browsable shelf | [spiiira.com/shelf](https://www.spiiira.com/shelf/) |
 
 Other files:
 
