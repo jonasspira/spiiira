@@ -14,7 +14,10 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 await import('./csv.js');
 
-const [inDir = join(here, 'incoming'), outDir = join(here, 'images')] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const recut = args.includes('--recut');   // cut every spine again, hand work included
+const [inDir = join(here, 'incoming'), outDir = join(here, 'images')] = args.filter((a) => a !== '--recut');
+const kept = [];
 const SPINE_SHARE = 0.045;   // how much of a full Blu-ray insert's width is spine
 
 const bar = (done, total, label) => {
@@ -36,11 +39,16 @@ incoming.forEach(([name, id, type], i) => {
     const shrink = dimension(source, 'pixelHeight') > 1200 ? ['--resampleHeight', '1200'] : [];
     sips(...shrink, '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', source, '--out', join(outDir, `${id}-front.jpg`));
   } else {
+    // A spine that is already there was very likely recut by hand, because the
+    // share below is only ever an estimate. Never overwrite that work: delete
+    // the file first, or pass --recut, to have it cut again.
+    const out = join(outDir, `${id}-spine.jpg`);
+    if (existsSync(out) && !recut) { kept.push(id); return; }
     const width = dimension(source, 'pixelWidth');
     const height = dimension(source, 'pixelHeight');
     const spine = Math.round(width * SPINE_SHARE);
     sips('-c', String(height), String(spine), '--cropOffset', '0', String(Math.round((width - spine) / 2)),
-      '-s', 'format', 'jpeg', '-s', 'formatOptions', '90', source, '--out', join(outDir, `${id}-spine.jpg`));
+      '-s', 'format', 'jpeg', '-s', 'formatOptions', '90', source, '--out', out);
   }
 });
 if (incoming.length) { bar(incoming.length, incoming.length, 'done'); console.log(); }
@@ -49,6 +57,8 @@ if (incoming.length) { bar(incoming.length, incoming.length, 'done'); console.lo
 const rows = parseShelfCSV(readFileSync(join(here, 'collection.csv'), 'utf8'));
 const ids = new Set();
 const problems = [];
+if (kept.length) console.log(`Kept ${kept.length} spine${kept.length > 1 ? 's' : ''} already cut: ${kept.join(', ')}`);
+
 const missing = { front: [], spine: [] };
 
 for (const row of rows) {

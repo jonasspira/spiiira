@@ -83,6 +83,11 @@ and no README row, and it carries `noindex`.
 4. Look at the shelf. A spine cut off-center shows a sliver of the front or
    back; recut that one by hand with `sips --cropOffset`.
 
+The 4.5% spine cut is only an estimate, and a thick multi-disc case breaks it.
+`art.mjs` never overwrites a spine that already exists, so a hand cut survives
+later runs; it lists what it kept. To cut them all again, delete the file or
+pass `--recut`.
+
 ## Where artwork comes from
 
 Match the exact edition Jonas owns (the barcode settles it).

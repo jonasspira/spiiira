@@ -9,25 +9,52 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-Live at www.spiiira.com/shelf/, with the scanner at /shelf/scan/. The sample
-titles are gone. The shelf holds the first three real discs, scanned with the
-phone on 2026-12-10 and identified from their barcodes alone.
+Live at www.spiiira.com/shelf/, but the live site is still the ten samples: the
+real titles are committed locally and not yet published.
 
-Two of the three have no spine yet, so the page draws its stand-in and says so.
+17 real discs are in `collection.csv`, scanned with the phone on 2026-12-10 in
+two batches and identified from their barcodes alone. Only two have a real
+spine. The other 15 show the stand-in.
 
 ## Next
 
-1. Spines for The Royal Tenenbaums and Rudolph: no flat scan exists online for
-   either, so the best source is a straight-on photo of Jonas's own case,
-   cropped to the spine. Same method as a SteelBook.
-2. A sharper front for Rudolph. The only flat art for this edition is 477x599,
-   which is soft on a good screen. A photo of the case front would beat it.
-3. Scan the rest of the collection, about 25 titles at a time.
-4. Optional: the lookup relay, so titles appear while scanning rather than
-   afterwards. A Cloudflare Worker of ten lines, no secrets, calling
-   UPCitemdb's free tier (100 lookups a day).
+1. Spines. Almost nothing on the shelf is a US standard Blu-ray, and dvdcover
+   has no 4K retail scans at all for these titles, so the web is close to a
+   dead end here. One straight-on photo of the actual shelf would yield every
+   spine at once, correct edition and all. That is the plan.
+2. `shelf/lookup.mjs`: a script that takes a scan file and fills in title,
+   year, director, runtime, discs and edition, and downloads the fronts.
+   Agreed with Jonas, to be written next. It makes every later batch nearly
+   free, whichever tool runs it.
+3. A sharper front for Rudolph (477x599 is all that exists for that edition).
+4. Scan the rest of the collection, about 25 titles at a time.
+5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-10: fourteen more, and a flaw in art.mjs
+
+- Second batch of 14 scanned, all identified. UPCitemdb rate-limits hard
+  (TOO_FAST after about six in a row), so blu-ray.com's barcode search does the
+  work now: one in-page loop resolves a whole batch, and it covers DVDs and
+  non-US pressings that UPCitemdb missed. Use `quicksearch_country=all` and try
+  the `dvdmovies` section for anything the Blu-ray section does not find.
+- The batch is alphabetical, S to V: Jonas is walking the shelf in order, so
+  file order in collection.csv matches the real shelf. Keep appending.
+- Three non-US pressings in one batch (Toy Story and Toy Story 2 are UK, That
+  Thing You Do! is Canadian) and two DVDs. A title search would have got those
+  wrong; the barcode did not.
+- **art.mjs silently overwrote hand-cut spines** on its next run, destroying
+  exactly the manual work this file tells you to do. Fixed: an existing spine
+  is kept and reported, `--recut` forces it.
+- Toy Story 3's spine measured 59px of a 950px wrap, which is 17mm, not the
+  13mm the 4.5% default assumes. Thick multi-disc cases need `spine_mm` set.
+- Spine edges are now measured with a colour profile across the wrap instead of
+  by eye: it is exact, and it costs no image tokens. See the log above for the
+  method; worth folding into art.mjs if it gets used again.
+- dvdcover has no 4K retail scans for any of these titles, and its 4K section
+  came back empty for all nine 4K releases. Fan-made "Custom" covers were
+  skipped, per the rule.
 
 ### 2026-12-10: published, and the first three real discs
 
