@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1E1D20">
+<meta name="description" content="Scan disc barcodes into a list for the shelf.">
+<meta name="robots" content="noindex">
+<title>Scan</title>
+<link rel="stylesheet" href="../tokens.css?v=1">
+<link rel="stylesheet" href="scan.css?v=1">
+
+<!-- Visit counter. Every page on this site has these two lines; stats are at
+     spiiira.goatcounter.com. It records the page address only. -->
+<script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="head">
+  <div>
+    <h1>Scan</h1>
+    <p id="count" class="count" aria-live="polite">Nothing scanned yet</p>
+  </div>
+  <a class="back" href="../">Shelf</a>
+</header>
+
+<main class="page">
+  <section class="camera" aria-label="Camera">
+    <div id="frame" class="frame">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="guide" aria-hidden="true"><span class="guide-line"></span></div>
+      <div id="cover" class="cover">
+        <p>The camera reads the barcode on the back of the case.</p>
+        <button id="start" class="btn" type="button">Start camera</button>
+      </div>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">Hold the case about a hand's width away.</p>
+    <div class="camera-actions">
+      <button id="torch" class="btn-quiet" type="button" hidden>Light on</button>
+      <button id="stop" class="btn-quiet" type="button" hidden>Stop camera</button>
+      <label class="btn-quiet file">
+        Read a photo
+        <input id="photo" type="file" accept="image/*" capture="environment">
+      </label>
+    </div>
+  </section>
+
+  <section aria-label="Scanned discs">
+    <div class="list-head">
+      <h2>Scanned</h2>
+      <button id="clear" class="btn-quiet" type="button" hidden>Clear list</button>
+    </div>
+    <p id="empty" class="empty">Each disc you scan lands here. The list survives a reload, so you can put the phone down.</p>
+    <ol id="list" class="list"></ol>
+  </section>
+
+  <section id="export" class="export" aria-label="Hand off" hidden>
+    <div class="export-actions">
+      <button id="share" class="btn" type="button" hidden>Send</button>
+      <button id="download" class="btn" type="button">Save file</button>
+      <button id="copy" class="btn-quiet" type="button">Copy</button>
+    </div>
+    <p class="footnote">One row per disc, in the shelf's own columns. Send it to the Mac and the rows go into collection.csv.</p>
+  </section>
+
+  <details class="lookup">
+    <summary>Look titles up while scanning</summary>
+    <p class="footnote">A barcode is only a number. To see a title straight away, the page needs the address of a small relay that
+      asks a product database on its behalf. Leave this empty and the page records the numbers alone.</p>
+    <input id="relay" class="field field-wide" type="url" inputmode="url" placeholder="https://example.workers.dev/" autocomplete="off" spellcheck="false">
+    <p id="relay-note" class="footnote"></p>
+  </details>
+</main>
+
+<template id="row">
+  <li class="item">
+    <div class="item-head">
+      <button class="item-open" type="button">
+        <strong class="item-title"></strong>
+        <span class="item-sub"></span>
+      </button>
+      <button class="item-drop btn-quiet" type="button" aria-label="Remove">&times;</button>
+    </div>
+    <div class="item-body" hidden>
+      <label class="lbl">Title <input class="field field-wide f-title" type="text" autocomplete="off"></label>
+      <label class="lbl">Year <input class="field f-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      <div class="pickers"></div>
+      <label class="lbl">Note <input class="field field-wide f-notes" type="text" autocomplete="off"></label>
+    </div>
+  </li>
+</template>
+
+<script src="reader/zxing-reader.js?v=1"></script>
+<script src="scan.js?v=1"></script>
+</body>
+</html>

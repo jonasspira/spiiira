@@ -22,6 +22,7 @@ Read `STATUS.md` in this folder first.
 | `art.mjs` | Prepares artwork from `incoming/` and lists what is missing |
 | `index.html`, `style.css`, `shelf.js`, `csv.js` | The page. No build step |
 | `tokens.css` | The spiiira-ui colors and type, copied as is |
+| `scan/` | The phone page that reads barcodes into rows for `collection.csv` |
 
 After changing a `.css` or `.js` file, raise the `?v=` number on its link in
 `index.html`, so browsers load the new one.
@@ -45,8 +46,33 @@ Only `title` is required. Separate several values in one cell with semicolons.
 | `status` | `Watched`, `Unwatched`, `Sealed`, `Loaned out` | Shown as dots |
 | `spine_mm` | `32` | Case thickness. Blank means 13, SteelBook 15, box set 32 |
 | `notes` | | |
+| `upc` | `883929701711` | The barcode. Names the exact edition. The page ignores it |
 
 Excel, Numbers and Google Sheets can all export this as CSV.
+
+## Scanning (`scan/`)
+
+`www.spiiira.com/shelf/scan/` is the phone side of the inventory: point the
+camera at the barcode on the back of a case and it lands in a list. The list is
+handed back as a CSV with these same columns, so its rows paste straight into
+`collection.csv`.
+
+It is a page of the shelf, not a tool of its own, so it gets no homepage card
+and no README row, and it carries `noindex`.
+
+- The camera needs https. It does nothing on a local preview, so test the
+  camera on the published site. "Read a photo" works anywhere.
+- `scan/reader/` holds zxing-wasm, which does the reading, because iPhone
+  browsers cannot. One fixed version, committed, never loaded from a CDN. See
+  `scan/reader/README.md`. Do not rename the folder `vendor/`: Jekyll has rules
+  of its own for that name.
+- The page checks the barcode's own check digit before accepting a reading.
+- The list lives in `localStorage` under `shelf.scan.v1`. Nothing is sent
+  anywhere unless a relay address is filled in under "Look titles up".
+- The relay is Jonas's own small service, which asks a product database and
+  answers `{"title": "..."}` or UPCitemdb's `{"items":[{"title":"..."}]}`. It
+  exists because that database refuses to answer a web page directly. There is
+  no relay yet.
 
 ## Adding films
 
