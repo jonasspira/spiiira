@@ -47,10 +47,11 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const PAUSE = 1500;   // be a polite guest: one request every 1.5 seconds
 let lastRequest = 0;
+let jar = '';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url, asBuffer = false) {
+async function send(url, asBuffer = false) {
   const since = Date.now() - lastRequest;
   if (since < PAUSE) await wait(PAUSE - since);
   lastRequest = Date.now();
@@ -59,11 +60,43 @@ async function get(url, asBuffer = false) {
       'user-agent': UA,
       accept: asBuffer ? 'image/*,*/*;q=0.8' : 'text/html,application/xhtml+xml,*/*;q=0.8',
       'accept-language': 'en-US,en;q=0.9',
+      ...(jar ? { cookie: jar } : {}),
     },
     redirect: 'follow',
   });
   if (!response.ok) throw new Error(`${response.status} from ${url}`);
-  return asBuffer ? Buffer.from(await response.arrayBuffer()) : response.text();
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return { url: response.url, body: asBuffer ? bytes : asText(bytes) };
+}
+
+// blu-ray.com serves ISO-8859-1, which it declares in the page rather than in
+// the headers. Reading it as UTF-8, which is what fetch assumes, turns the dot
+// in WALL-E and every accented letter into a question mark.
+function asText(bytes) {
+  // Let the bytes decide rather than trust a declaration: the site sends no
+  // charset header and buries the meta tag deep in the page. Text that is not
+  // valid UTF-8 is this site's ISO-8859-1, which Windows-1252 reads correctly.
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
+const get = async (url, asBuffer = false) => (await send(url, asBuffer)).body;
+
+// Without cookies the site treats every barcode as a vague browse request and
+// answers with dozens of unrelated discs. Handed the two cookies the front
+// page gives any visitor, it instead redirects to the one release the barcode
+// belongs to. That redirect is the site confirming the match, so it is worth
+// far more than reading the results. One visit, at the start of the run.
+async function warmUp() {
+  try {
+    const response = await fetch('https://www.blu-ray.com/', {
+      headers: { 'user-agent': UA, accept: 'text/html,*/*;q=0.8', 'accept-language': 'en-US,en;q=0.9' },
+    });
+    const handed = response.headers.getSetCookie ? response.headers.getSetCookie() : [];
+    jar = handed.map((c) => c.split(';')[0]).join('; ');
+    await response.text();
+    lastRequest = Date.now();
+  } catch { /* carry on without them; the fallback below still works */ }
 }
 
 // -------------------------------------------------------------------- lookup
@@ -81,7 +114,14 @@ async function findReleases(upc) {
   for (const section of ['bluraymovies', 'dvdmovies']) {
     const url = 'https://www.blu-ray.com/search/?quicksearch=1&quicksearch_country=all'
       + `&quicksearch_keyword=${encodeURIComponent(upc)}&section=${section}`;
-    const html = await get(url);
+    const answer = await send(url);
+    const html = answer.body;
+
+    // Landed on a release page: the barcode is that release, full stop.
+    const landed = answer.url.match(/blu-ray\.com\/(?:movies|dvd)\/([^/]+)\/(\d+)\/?$/);
+    if (landed) {
+      return { found: [{ id: landed[2], url: answer.url, label: landed[1].replace(/-/g, ' ') }] };
+    }
     const seen = new Map();
     // Only the search's own result links carry this class; the rails of
     // recommendations further down the page do not.
@@ -118,8 +158,10 @@ async function readRelease(release) {
   const text = decode(flatten(html).replace(/\s+/g, ' '));
   const out = { source: release.url };
 
-  // "Warner Bros. | 1980 | 144 min | Rated R" — the line under the title.
-  const line = text.match(/\|\s*(19\d{2}|20\d{2})\s*\|\s*(\d{1,3})\s*min\b/);
+  // "Warner Bros. | 1980 | 144 min | Rated R" — the line under the title. Some
+  // releases slip an extra fact in between ("| 1 Movie, 2 Cuts |"), so allow
+  // a few segments before the runtime.
+  const line = text.match(/\|\s*(19\d{2}|20\d{2})\s*\|(?:[^|]{0,40}\|){0,3}\s*(\d{1,3})\s*min\b/);
   if (line) { out.year = line[1]; out.runtime = line[2]; }
   if (!out.year) {
     const fromLabel = release.label.match(/\((19\d{2}|20\d{2})\)\s*$/);
@@ -211,6 +253,7 @@ const scanned = parseShelfCSV(readFileSync(scanFile, 'utf8'),
 if (!scanned.length) { console.error('That file has no barcodes and no titles in it.'); process.exit(1); }
 
 if (wantImages) mkdirSync(imageDir, { recursive: true });
+await warmUp();
 
 const rows = [];
 const notes = { missed: [], ambiguous: [], noCover: [], smallArt: [], keptImage: [] };

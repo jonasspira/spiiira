@@ -9,25 +9,53 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-Live at www.spiiira.com/shelf/, but the live site is still the ten samples: the
-real titles are committed locally and not yet published.
+40 titles on the shelf, live at www.spiiira.com/shelf/ up to the first 17.
+Scanned in three batches on 2026-12-10 and 11 and identified from barcodes.
+Two of 40 have a real spine; the other 38 show the stand-in.
 
-17 real discs are in `collection.csv`, scanned with the phone on 2026-12-10 in
-two batches and identified from their barcodes alone. Only two have a real
-spine. The other 15 show the stand-in.
+Two barcodes from batch three are unidentified and not in `collection.csv`:
+0145313000061 and 0145413000060. blu-ray.com has never heard of either, in any
+section. Jonas has the cases, so reading the titles off them is quicker than
+any search.
 
 ## Next
 
-1. Spines. Almost nothing on the shelf is a US standard Blu-ray, and dvdcover
-   has no 4K retail scans at all for these titles, so the web is close to a
-   dead end here. One straight-on photo of the actual shelf would yield every
-   spine at once, correct edition and all. That is the plan.
-2. Scan the rest of the collection, about 25 titles at a time.
-   `shelf/lookup.mjs` now does the identifying, so a batch costs one command.
-3. A sharper front for Rudolph (477x599 is all that exists for that edition).
-4. Optional: the lookup relay, so titles appear while scanning.
+1. Spines, the one real gap. The web is a dead end: no 4K retail scans exist
+   for these titles and SteelBooks never have them. Photograph the shelves
+   instead, straight on, 15-25 cases a frame. Case edges can be found with the
+   colour-profile trick (see the 2026-12-10 entry), so the cutting is cheap and
+   needs no eyeballing. Scanning order follows the shelf, so spine N is row N.
+2. Scan the remaining discs, about 60 to go.
+3. Editions are never filled in by the lookup: Criterion, anniversary and
+   limited editions all need a human pass.
+4. A sharper front for Rudolph (477x599 is all that exists for that edition).
+5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-11: cookies, and a 44% hit rate became 92%
+
+- Batch three, 25 discs. The first run identified only 11. Fixing one thing
+  took it to 23.
+- **The site answers differently depending on whether you look like a
+  browser.** With no cookies, a barcode search returns a browse list of dozens
+  of loosely related discs. After one plain visit to the front page, which
+  hands out `pw_bottom_filter` and `firstview`, the very same search redirects
+  straight to the one release the barcode belongs to. That redirect is the
+  site confirming the match, so it beats any reading of the results page.
+  `warmUp()` now does that visit once per run. The hoverlink rule stays as a
+  fallback for when there is no redirect.
+- **blu-ray.com serves ISO-8859-1 and says so only deep inside the page**, with
+  no charset header. Read as UTF-8, which is what `fetch` assumes, WALL-E's
+  dot and every accented letter become a question mark. Sniffing the first 2KB
+  for the meta tag was not enough. The fix is to let the bytes decide: decode
+  as UTF-8 strictly and fall back to Windows-1252 when that throws. No
+  declaration needed, and it is right for both kinds of page.
+- Year and runtime sit on one line with the studio, but some releases slip an
+  extra fact between them ("| 1 Movie, 2 Cuts |"), which silently cost The
+  Martian its year and runtime. The pattern now allows a few segments.
+- Both bugs were invisible in the summary line and only showed up reading the
+  rows one by one. Worth doing that on the next batch too.
 
 ### 2026-12-10: lookup.mjs
 
