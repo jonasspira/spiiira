@@ -45,9 +45,23 @@ h1 { margin: 0 0 12px; font: 625 clamp(36px, 7vw, 56px)/1.05 var(--mark); }
 @media (max-width: 600px) { .jars { columns: 1; } main { padding-top: 28px; } }
 </style>
 
-<!-- Visit counter. Every page on this site has these two lines; stats are at
-     spiiira.goatcounter.com. It records the page address only. -->
-<script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- Visit counter, sent through the sand relay (../worker/) because many browsers
+     block GoatCounter's address. Stats are at spiiira.goatcounter.com. Same block
+     as in ../index.html. -->
+<script>
+(function () {
+  var RELAY = 'https://spiiira-relay.jonas-spira.workers.dev/';
+  function send(hit) {
+    try {
+      if (!/(^|\.)spiiira\.com$/.test(location.hostname) || navigator.webdriver) return; // not local previews or robots
+      if (localStorage.getItem('skipgc') === 't') return; // your own visits, as with GoatCounter
+      fetch(RELAY, { method: 'POST', body: JSON.stringify(hit), keepalive: true, mode: 'cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
+    } catch (e) {}
+  }
+  window.goatcounter = { count: function (v) { send({ path: v.path, title: v.title || '', event: !!v.event }); } };
+  send({ path: location.pathname, title: document.title, ref: document.referrer, query: location.search, size: [screen.width, screen.height, window.devicePixelRatio || 1] });
+})();
+</script>
 </head>
 <body>
 <header class="bar">

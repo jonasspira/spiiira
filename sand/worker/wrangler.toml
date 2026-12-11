@@ -1,0 +1,8 @@
+name = "spiiira-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# GOATCOUNTER_TOKEN is a secret, not a variable. It is set once with
+# `npx wrangler secret put GOATCOUNTER_TOKEN` and never appears in this
+# repository. See SETUP.md.

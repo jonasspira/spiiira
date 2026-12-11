@@ -54,10 +54,16 @@ this folder are both the source and what is served. Edit them directly.
 ## How sand/ differs from nyc26/ (this folder overrides nyc26's rules)
 
 - **Public and indexable.** No PIN, no `noindex`, no login.
-- **No backend of any kind.** No Worker, no D1 database, no intake endpoint, no
-  server, no API key. All data is in `data/sand-jars.json` in this repository.
-  The page's only outside requests are the OpenStreetMap tiles, GoatCounter,
-  and card photos loaded from upload.wikimedia.org when a card opens.
+- **No backend, with one exception: the visit relay.** No D1 database, no
+  intake endpoint, no server holding data. All data is in
+  `data/sand-jars.json` in this repository. The one Worker,
+  `worker/` (`spiiira-relay.jonas-spira.workers.dev`, added 2026-11-13 with
+  Jonas's approval), only passes visits and clicks on to GoatCounter, because
+  Dia, Brave and blocker lists block GoatCounter's own address. It stores
+  nothing; its GoatCounter token is a Cloudflare secret. Setup and redeploy:
+  `worker/SETUP.md`. The page's only outside requests are the OpenStreetMap
+  tiles, the relay, and card photos loaded from upload.wikimedia.org when a
+  card opens.
 - **No build step** (see above), so nyc26's "edit `src/`, then `npm run build`"
   rule does not apply here.
 - Same as nyc26: **no homepage card and no `README.md` row** unless Jonas asks.
@@ -179,8 +185,12 @@ this folder are both the source and what is served. Edit them directly.
   `sand-wikipedia`, `sand-more`, `sand-panel-<list>` when a header total's
   list is opened, `sand-open-list` when a jar is opened from one, and `sand-time-30s` / `-1m` / `-2m` / `-5m` /
   `-10m` for visible time on the page). No cookies, no personal data, no other
-  analytics service. GoatCounter ignores localhost, so local previews count
-  nothing.
+  analytics service. The pages do **not** load GoatCounter's `count.js`: a
+  small inline block in each page's `<head>` (index.html and rarity/, kept
+  identical) sends the page view to the relay and provides
+  `window.goatcounter.count()` for `app.js`. It sends nothing from local
+  previews, automated browsers, or a browser with `skipgc` set. A new sand
+  page copies that block, not the site's usual two GoatCounter lines.
 - **The OpenStreetMap credit must stay** (its licence requires it). It is
   shown small; the "Leaflet" label is removed, which is allowed.
 - **Highlights and quick facts are condensed from the sourced summary**, never
