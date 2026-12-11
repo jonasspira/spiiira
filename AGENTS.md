@@ -20,7 +20,6 @@ This repository is Jonas's website, www.spiiira.com. GitHub Pages builds it with
   - add a card for it to the homepage, `index.html`, in the same format as the existing cards;
   - add a row for it to the table in `README.md`;
   - add the visit counter: copy the two GoatCounter lines (a comment and a `<script>`) from just before `</head>` in `index.html` to the same place in the new page. Every page has them, so visits show up at spiiira.goatcounter.com.
-- Build new tools in the spiiira-ui house style (the spiiira-ui skill) unless Jonas asks for something else.
 - Private pages are the exception to the two bullets above. A page that holds
   personal content (a trip, for example) gets **no homepage card and no README
   row**, because both would advertise that it exists, and `README.md` is served
