@@ -20,6 +20,7 @@ Read `STATUS.md` in this folder first.
 | `images/<id>-front.jpg` | Front of the case, from a product listing |
 | `images/<id>-spine.jpg` | The real spine, cut from a retail insert scan |
 | `art.mjs` | Prepares artwork from `incoming/` and lists what is missing |
+| `lookup.mjs` | Turns a scan file into finished rows, and fetches the fronts |
 | `index.html`, `style.css`, `shelf.js`, `csv.js` | The page. No build step |
 | `tokens.css` | The spiiira-ui colors and type, copied as is |
 | `scan/` | The phone page that reads barcodes into rows for `collection.csv` |
@@ -73,6 +74,29 @@ and no README row, and it carries `noindex`.
   answers `{"title": "..."}` or UPCitemdb's `{"items":[{"title":"..."}]}`. It
   exists because that database refuses to answer a web page directly. There is
   no relay yet.
+
+## From a scan to rows (`lookup.mjs`)
+
+    node shelf/lookup.mjs ~/Downloads/shelf-scan-2026-12-10.csv
+
+It asks blu-ray.com for each barcode and writes a CSV of finished rows next to
+the scan file, with the front covers in `shelf/incoming/`. Anything typed on
+the phone is kept; only blank cells are filled. `--out`, `--images` and
+`--no-images` change where things go.
+
+What it can and cannot do, measured on a batch of 14:
+
+- Nine were identified exactly, with title, year, director, runtime, discs and
+  packaging all correct, and full-size covers.
+- Five were not, and it said so. A barcode blu-ray.com cannot place does not
+  produce an error: the site answers with a browse list of dozens of loosely
+  related discs. The script treats any list longer than three as a miss and
+  prints the search address so the disc can be found by hand. Trusting the
+  first entry of those lists named the wrong pressing every time, and once a
+  different film altogether.
+- Non-US pressings and DVDs are the ones that tend to miss.
+
+It never guesses an edition, so `edition` always needs filling in by hand.
 
 ## Adding films
 

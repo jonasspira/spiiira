@@ -22,15 +22,31 @@ spine. The other 15 show the stand-in.
    has no 4K retail scans at all for these titles, so the web is close to a
    dead end here. One straight-on photo of the actual shelf would yield every
    spine at once, correct edition and all. That is the plan.
-2. `shelf/lookup.mjs`: a script that takes a scan file and fills in title,
-   year, director, runtime, discs and edition, and downloads the fronts.
-   Agreed with Jonas, to be written next. It makes every later batch nearly
-   free, whichever tool runs it.
+2. Scan the rest of the collection, about 25 titles at a time.
+   `shelf/lookup.mjs` now does the identifying, so a batch costs one command.
 3. A sharper front for Rudolph (477x599 is all that exists for that edition).
-4. Scan the rest of the collection, about 25 titles at a time.
-5. Optional: the lookup relay, so titles appear while scanning.
+4. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-10: lookup.mjs
+
+- `node shelf/lookup.mjs <scan file>` now does what took a browser and a lot of
+  hand work: 9 of the 14 test barcodes came back complete and correct, with
+  full-size covers, in one command.
+- The trap, and the reason this took real care: blu-ray.com never reports a
+  barcode it cannot place. It answers with a browse list of dozens of loosely
+  related discs. The first draft trusted the first entry and labelled the SNL
+  disc "The Best of Adam Sandler". The fix is structural, not a guess: genuine
+  results carry `class="hoverlink"`, and a list longer than three means the
+  barcode matched nothing. Checked against all 14 known answers; every short
+  list was right and every long one wrong.
+- Covers must come from `covers/<id>_front.jpg`, which also serves DVD release
+  numbers. The page's `og:image` is a 195px thumbnail and looks fine in code.
+- Shorter barcode forms (dropping the leading zero) were tried for the five
+  misses and changed nothing. Those pressings are simply not in the index.
+- `parseShelfCSV` takes an optional filter now. It dropped rows without a
+  title, which is every row of a scan file.
 
 ### 2026-12-10: fourteen more, and a flaw in art.mjs
 
