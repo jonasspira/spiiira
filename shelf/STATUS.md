@@ -20,6 +20,15 @@ any search.
 
 ## Next
 
+0. A second front end is being tried. Jonas is having another model (OpenAI
+   Astra 6.3) build the page from the same data, to compare. It goes in a new
+   `shelf2/` folder reading `../shelf/collection.csv` and `../shelf/images/`,
+   so nothing here is at risk and both can run side by side. The brief leans
+   on the missing-spine problem, because that, not the rectangles, is what
+   separates a usable shelf from a demo. If the result wins, promoting it is a
+   rename; if not, delete the folder. Do not let anything in `shelf2/` change
+   the CSV shape: `scan/`, `lookup.mjs` and `art.mjs` all depend on it.
+
 1. Spines, the one real gap. The web is a dead end: no 4K retail scans exist
    for these titles and SteelBooks never have them. Photograph the shelves
    instead, straight on, 15-25 cases a frame. Case edges can be found with the
@@ -32,6 +41,26 @@ any search.
 5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-13: handing the front end to another model, and two stray images
+
+- Jonas wants to see what a different model makes of this page, so the repo was
+  checked over as if a stranger were picking it up cold. That found two images
+  in `shelf/images/` that no row refers to, committed with batch three before
+  the fix that gave The Martian and The Mitchells their years. Both were
+  byte-identical to the correct files beside them. Removed: 40 rows, 40 fronts.
+  42 images for 40 rows is exactly the sort of thing that invites a confident
+  wrong guess from someone, or something, reading the project for the first
+  time.
+- Everything an outside tool needs is reachable over plain HTTPS and was
+  verified: `collection.csv`, every image, and `tokens.css` all return 200. The
+  attempt therefore does not depend on whether that tool can read the GitHub
+  repository, which removes the most likely way for it to fail early.
+- The brief deliberately does not describe how the current page works, and says
+  not to copy it. Two independent attempts are worth more than one attempt and
+  one imitation.
+- The commit is local and unpushed by Jonas's decision, until the comparison
+  has happened.
 
 ### 2026-12-11: cookies, and a 44% hit rate became 92%
 
