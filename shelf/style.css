@@ -143,14 +143,28 @@ body {
   position: absolute;
   inset: -20px;
   background: var(--art) center / cover;
-  filter: blur(12px) brightness(.6);
+  /* Enough blur to lose the picture, enough colour left to tell a red case
+     from a blue one down the shelf. Kept dark so the title stays readable. */
+  filter: blur(10px) brightness(.72) saturate(1.35);
+}
+/* The cover itself, unblurred, along the foot: enough to tell films apart at
+   a glance, the way a printed spine's artwork panel does. */
+.standin::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16%;
+  background: var(--art) center / cover;
+  border-top: 1px solid rgba(0,0,0,.55);
 }
 .standin-title {
   position: relative;
   display: block;
   writing-mode: vertical-rl;
   width: 100%;
-  height: 100%;
+  height: 84%;   /* leaves the art band at the foot clear */
   color: var(--text);
   font-size: calc(var(--case-h) * .026);
   font-weight: var(--weight-bold);

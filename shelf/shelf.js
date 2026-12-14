@@ -49,6 +49,7 @@
       status: list(row.status),
       front: `images/${id}-front.jpg`,
       spine: `images/${id}-spine.jpg`,
+      thumb: `images/${id}-thumb.jpg`,
       standin: false,
     };
   }
@@ -57,7 +58,8 @@
   function makeSpine(item) {
     const standIn = () => {
       const node = el('span', 'standin');
-      node.style.setProperty('--art', `url("${item.front}")`);
+      // The thumbnail, not the cover: 38 of these are on screen at once.
+      node.style.setProperty('--art', `url("${item.thumb}")`);
       node.append(el('span', 'standin-title', item.title));
       return node;
     };

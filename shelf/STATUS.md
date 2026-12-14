@@ -42,6 +42,27 @@ any search.
 
 ## Log
 
+### 2026-12-14: a better stand-in spine, and 11 MB that did not need downloading
+
+- The second front end came back (see the entry below). It was one 10.6 MB HTML
+  file with the data and all 80 images baked in, so it could not be used: a new
+  disc would have meant regenerating the whole thing. But its answer to the
+  missing spines was better than ours, so that idea was rebuilt here properly.
+- The stand-in now draws a strip of the cover, unblurred, along the foot of the
+  spine, under the title. That strip is what makes 38 stand-ins tell themselves
+  apart; before, they were near enough interchangeable dark rectangles.
+- Checking that turned up something worse than a looks problem. The wash behind
+  the title was drawn from `<id>-front.jpg`, the full-size cover, so opening the
+  shelf downloaded about 11 MB of artwork purely to blur it. `art.mjs` now
+  writes a 56px `<id>-thumb.jpg` for every spineless title and the stand-in uses
+  that: 152 KB for all 38, and no full cover is fetched until a case is hovered
+  or opened. Measured in the browser: 0 cover requests on load, 1 after opening
+  one case.
+- The wash was also too dark to tell colours apart, so it is lighter and more
+  saturated now.
+- Not adopted from the other attempt: nothing. The file is a snapshot, and the
+  thing worth having from it was this idea, not its code.
+
 ### 2026-12-13: handing the front end to another model, and two stray images
 
 - Jonas wants to see what a different model makes of this page, so the repo was
