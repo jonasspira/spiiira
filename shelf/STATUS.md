@@ -47,9 +47,19 @@ any search.
 - 37 more barcodes scanned, 32 identified by `lookup.mjs`. That is the best
   rate yet (86%), and the warm-up cookie fix is why: batch two managed 9 of 14.
   The collection is now 72 titles, 38 4K UHD, 24 Blu-ray, 10 DVD.
-- Five barcodes returned nothing at all, in any section, so they are not in
-  `collection.csv` and Jonas has to read those titles off the cases:
-  0097360911640, 0027616703224, 0142660000072, 0027616644220, 0717951003584.
+- Five barcodes returned nothing at all, in any section. Jonas read four of
+  them off the cases and they are now in, at their scanned shelf positions
+  rather than appended, because file order is shelf order: Andre (1994),
+  Chitty Chitty Bang Bang (1968), GoldenEye (1995), Hocus Pocus (1993), all
+  DVDs. Director and runtime for those four were checked against Wikipedia and
+  IMDb, not blu-ray.com, so they are the only rows in the file from another
+  source. One barcode is still unidentified: 0142660000072.
+- Those four have no cover art, because the art comes from the blu-ray.com
+  release page the barcode finds, and there is none. They render as a flat
+  spine with the title. Do not guess the art: a DVD title has many releases and
+  the house rule is to match the edition Jonas owns, which the barcode cannot
+  settle here. Either he drops scans into `incoming/`, or someone confirms the
+  right release by hand.
 - `Harry Potter: 8-Film Collection` came back as Standard packaging with 16
   discs listed. A 16-disc set is not a 13 mm case, so its packaging was
   corrected to `Box set`, which makes the page draw it at 32 mm. Worth
