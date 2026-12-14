@@ -54,12 +54,18 @@ any search.
   DVDs. Director and runtime for those four were checked against Wikipedia and
   IMDb, not blu-ray.com, so they are the only rows in the file from another
   source. One barcode is still unidentified: 0142660000072.
-- Those four have no cover art, because the art comes from the blu-ray.com
-  release page the barcode finds, and there is none. They render as a flat
-  spine with the title. Do not guess the art: a DVD title has many releases and
-  the house rule is to match the edition Jonas owns, which the barcode cannot
-  settle here. Either he drops scans into `incoming/`, or someone confirms the
-  right release by hand.
+- All four now have covers. Jonas supplied wrap scans for Andre, GoldenEye and
+  Hocus Pocus, all three the right editions; the front panel is the rightmost
+  47.45 per cent of a DVD wrap. They are 280 to 403 pixels wide against about
+  900 for the rest, which the shelf does not show and an opened case does, a
+  little. He chose to leave them rather than reshoot.
+- Chitty has no cover of its own edition to find, so it carries the Blu-ray
+  insert and says so: a `Generic cover` tag and a note on the card. That tag is
+  the general mechanism now, documented in `AGENTS.md`. Do not quietly swap in
+  the nearest artwork without it.
+- dvdcover.com's high-resolution scans are behind their membership, and the
+  house rule is to leave those alone. Upscaling is not a way around it: nothing
+  here does super-resolution, and enlarging a 700px scan only makes it bigger.
 - `Harry Potter: 8-Film Collection` came back as Standard packaging with 16
   discs listed. A 16-disc set is not a 13 mm case, so its packaging was
   corrected to `Box set`, which makes the page draw it at 32 mm. Worth

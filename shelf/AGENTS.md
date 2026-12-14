@@ -44,7 +44,7 @@ Only `title` is required. Separate several values in one cell with semicolons.
 | `edition` | `Criterion Collection` | |
 | `director` | | |
 | `runtime` | `155` | Minutes |
-| `tags` | `Dolby Vision; Dolby Atmos; Slipcover` | Shown as tags |
+| `tags` | `Dolby Vision; Dolby Atmos; Slipcover` | Shown as tags. `Generic cover` is special: see below |
 | `status` | `Watched`, `Unwatched`, `Sealed`, `Loaned out` | Shown as dots |
 | `spine_mm` | `32` | Case thickness. Blank means 13, SteelBook 15, box set 32 |
 | `notes` | | |
@@ -153,3 +153,19 @@ Match the exact edition Jonas owns (the barcode settles it).
   source. Until then the page draws a stand-in and tags it "Stand-in spine".
 
 Never pass off made-up or fan-made art as the real spine.
+
+## When the cover is not this edition
+
+Some discs cannot be matched to their own artwork: a DVD blu-ray.com does not
+index, or a barcode reused across reissues so that it names no single release.
+Rather than leave the case blank, the shelf may carry the nearest insert that
+is free to use, and say so.
+
+Put `Generic cover` in that row's `tags`, and explain in `notes` what the
+picture actually is. The page draws that one tag with the dashed, muted outline
+it uses for `Stand-in spine`, because it is a caveat about our data rather than
+a feature of the disc. The list lives in `CAVEAT_TAGS` in `shelf.js`.
+
+Today only Chitty Chitty Bang Bang uses it: the cover shown is the Blu-ray
+insert and Jonas owns the DVD. A straight-on photo of his own case replaces it
+whenever he takes one, and the tag comes off with it.

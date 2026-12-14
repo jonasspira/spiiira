@@ -133,6 +133,10 @@
 
   /* ---------- opened case ---------- */
 
+  // Not a feature of the disc but a caveat about our own data, so it is drawn
+  // like the stand-in spine: dashed, muted, plainly not a selling point.
+  const CAVEAT_TAGS = new Set(['Generic cover']);
+
   function chip(text, className = '', kind = '') {
     const node = el('span', `chip ${className}`.trim());
     if (kind) node.append(el('i', `swatch ${kind}`));
@@ -144,7 +148,7 @@
     const chips = [chip(item.format, 'chip--main', item.kind)];
     if (item.packaging !== 'Standard') chips.push(chip(item.packaging, 'chip--main', item.steel ? 'steel' : ''));
     if (item.edition) chips.push(chip(item.edition));
-    item.tags.forEach((tag) => chips.push(chip(tag)));
+    item.tags.forEach((tag) => chips.push(chip(tag, CAVEAT_TAGS.has(tag) ? 'chip--missing' : '')));
     if (item.standin) chips.push(chip('Stand-in spine', 'chip--missing'));
     $('d-tags').replaceChildren(...chips);
   }
