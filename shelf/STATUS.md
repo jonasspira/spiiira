@@ -42,6 +42,27 @@ any search.
 
 ## Log
 
+### 2026-12-14: batch four, and the collection is nearly all in
+
+- 37 more barcodes scanned, 32 identified by `lookup.mjs`. That is the best
+  rate yet (86%), and the warm-up cookie fix is why: batch two managed 9 of 14.
+  The collection is now 72 titles, 38 4K UHD, 24 Blu-ray, 10 DVD.
+- Five barcodes returned nothing at all, in any section, so they are not in
+  `collection.csv` and Jonas has to read those titles off the cases:
+  0097360911640, 0027616703224, 0142660000072, 0027616644220, 0717951003584.
+- `Harry Potter: 8-Film Collection` came back as Standard packaging with 16
+  discs listed. A 16-disc set is not a 13 mm case, so its packaging was
+  corrected to `Box set`, which makes the page draw it at 32 mm. Worth
+  measuring the real one. No edition was filled in for any row, as ever.
+- Three covers are smaller than we would like and should be replaced if better
+  art turns up: a-bugs-life-1998 (400px), ed-wood-1994 (573px),
+  harriet-the-spy-1996 (500px).
+- The thumbnail change earns more at this size than it did at 40: the shelf
+  loads 318 KB in total, where drawing the stand-ins from the full covers would
+  now mean 20 MB.
+- Still to come: a handful of SteelBooks with no barcode on the case, which
+  Jonas will describe by hand.
+
 ### 2026-12-14: a better stand-in spine, and 11 MB that did not need downloading
 
 - The second front end came back (see the entry below). It was one 10.6 MB HTML
