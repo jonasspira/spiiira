@@ -3,3 +3,6 @@
 _data/plates_order.json
 _site/
 shelf/incoming/
+.codex/
+.playwright-mcp/
+sand/worker/.wrangler/

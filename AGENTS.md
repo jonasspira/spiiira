@@ -20,21 +20,23 @@ This repository is Jonas's website, www.spiiira.com. GitHub Pages builds it with
   - add a card for it to the homepage, `index.html`, in the same format as the existing cards;
   - add a row for it to the table in `README.md`;
   - add the visit counter: copy the two GoatCounter lines (a comment and a `<script>`) from just before `</head>` in `index.html` to the same place in the new page. Every page has them, so visits show up at spiiira.goatcounter.com.
-- Build new tools in the spiiira-ui house style (the spiiira-ui skill) unless Jonas asks for something else.
-- Private pages are the exception to the two bullets above. A page that holds
-  personal content (a trip, for example) gets **no homepage card and no README
-  row**, because both would advertise that it exists, and `README.md` is served
-  at www.spiiira.com/README.md. Do not add either unless Jonas asks.
-- A private page's personal content never goes in this repository, because the
-  page itself is public. The content lives in a separate service that checks a
-  PIN or token first, and Jonas edits it on the page, never by changing files
-  here. Each private page explains its own setup in its folder's `AGENTS.md`.
-  Today that's `nyc26/`; read `nyc26/AGENTS.md` before touching it.
+- The live site carries four tools: Sand, Shelf, Plates and Tinfoil. Other tools
+  Jonas wants to keep but not publish live in `_archive/` (breaker-map, filters,
+  groton-inventory, toronto26, nyc26, dashkit). Jekyll skips folders that start
+  with an underscore, so nothing there is served. To take a tool down, move it
+  there with `git mv`; to bring one back, move it out and follow
+  `_archive/README.md`. Never delete an archived tool.
+- A page that holds personal content (a trip, for example) gets no homepage card
+  and no README row, because both would advertise that it exists, and
+  `README.md` is served at www.spiiira.com/README.md. Its personal content never
+  goes in this repository, because the page itself is public: it lives in a
+  separate service that checks a PIN or token first. nyc26 was the example; read
+  `_archive/nyc26/AGENTS.md` if it ever returns.
 - A tool with a build step keeps its source apart from what's served (for
-  example `nyc26/src/` and `plates/src/`). After changing the source, run its
+  example `plates/src/`). After changing the source, run its
   build and its tests, then commit the source and the built files together.
   GitHub Pages serves the built files as they are.
-- Pages are plain static files and everything in this repository is public. Anything that needs a secret goes in a separate service, never in the page (see `groton-inventory/worker.js` and `groton-inventory/SETUP.md`).
+- Pages are plain static files and everything in this repository is public. Anything that needs a secret goes in a separate service, never in the page (see `_archive/groton-inventory/worker.js` and its `SETUP.md`).
 
 ## What doesn't go here
 
@@ -45,8 +47,8 @@ This repository is Jonas's website, www.spiiira.com. GitHub Pages builds it with
 
 ## Jekyll
 
-- Markdown files are published as pages unless their front matter says `published: false`. `groton-inventory/SETUP.md`, `AGENTS.md` and `CLAUDE.md` use that to stay off the site. `README.md` has no front matter and **is** served, as raw Markdown, at www.spiiira.com/README.md — checked 2026-10-25. Treat anything written in it as public.
-- `plates/index.html` and `toronto26/index.html` have front matter and use Liquid to list their images. `_data/captions.yml` holds the toronto26 captions.
+- Markdown files are published as pages unless their front matter says `published: false`. `AGENTS.md`, `CLAUDE.md` and the `STATUS.md` files in `sand/` and `shelf/` use that to stay off the site. `README.md` has no front matter and **is** served, as raw Markdown, at www.spiiira.com/README.md — checked 2026-10-25. Treat anything written in it as public.
+- `plates/index.html` has front matter and uses Liquid to list its images.
 - Plates' dome source lives in `plates/src/`. After changing it, run
   `npm ci --prefix plates` and `npm run build --prefix plates`. Commit the
   generated `plates/assets/` files too; GitHub Pages serves these directly.

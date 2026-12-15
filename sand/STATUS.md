@@ -10,7 +10,7 @@ sessions) gets the full picture. The repo's other `STATUS.md` files stay on
 Jonas's Mac only; this one is the exception (see `AGENTS.md`). Read
 `AGENTS.md` first for the rules; this file is the history and the to-do list.
 
-Last activity: 2026-11-12
+Last activity: 2026-11-13
 
 ## Now
 
@@ -67,6 +67,10 @@ and local previews never count.
 
 ## Next
 
+- **Visit relay**: the Worker is deployed. Until Jonas adds the GoatCounter
+  token (`worker/SETUP.md`, step 1 and 2) and the page change is pushed, the
+  live pages still use GoatCounter directly. After pushing, check that a
+  visit from Dia shows up.
 - **Open question for Jonas**: on the rarity page, keep "Volcanic and coral"
   (Hawaii, both Papagayo jars) as its own type, currently the rarest, or fold
   it into Volcanic?
@@ -179,6 +183,27 @@ same command from `~/Projects/"SPIIIRA Tools"/spiiira` instead.)
   details"): highlight + three facts + Wikipedia up top; long text under More.
 
 ## Log
+
+### 2026-11-13: visits now go through a relay, so blocked browsers count
+
+- Found no sand visits in GoatCounter: Dia blocks `gc.zgo.at/count.js`
+  outright (ERR_BLOCKED_BY_CONTENT_BLOCKER), as do Brave and the common
+  blocker lists. Asking visitors to allowlist was ruled out ("solving the
+  wrong problem").
+- Decided, with Jonas: a Cloudflare Worker relay, `spiiira-relay`
+  (`worker/`), deployed 2026-11-13. The pages post to it; it forwards to
+  GoatCounter's API with a "Record pageviews" token kept as a Cloudflare
+  secret, passing visitor IP and browser type so unique visitors still work.
+  Dashboard unchanged. This knowingly gets around visitors' blockers; it stays
+  cookieless and stores nothing.
+- Considered and not chosen: our own Worker plus database counter (would mean
+  a second dashboard); a custom spiiira.com subdomain for the relay (DNS is at
+  Google Domains, not Cloudflare; workers.dev is not on block lists today).
+- Intro text changed to Jonas's wording ("Decades of collected sand, in jars
+  on a shelf." ...).
+- Only the sand pages use the relay. The rest of spiiira.com still loads
+  GoatCounter directly and so still misses blocked browsers; the same relay
+  could serve them later (it accepts any spiiira.com page).
 
 ### 2026-11-12 — intro fits the window, rose R and J (Claude Code)
 
