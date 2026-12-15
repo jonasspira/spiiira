@@ -22,4 +22,6 @@ jobs:
           # --exclude 'goatcounter\.com/count': the visit counter's address in
           #   every page. It only accepts visits from the counter script, so a
           #   plain check of it always fails.
-          args: --verbose --no-progress --root-dir '${{ github.workspace }}' --exclude '%7B%7B' --exclude 'goatcounter\.com/count' './**/*.md' './**/*.html'
+          # --exclude-path _archive: archived tools are not published, so their
+          #   links no longer have to work.
+          args: --verbose --no-progress --root-dir '${{ github.workspace }}' --exclude '%7B%7B' --exclude 'goatcounter\.com/count' --exclude-path '_archive' './**/*.md' './**/*.html'

@@ -4,23 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
 <title>SPIIIRA</title>
 <style>
-html, body { height: 100%; margin: 0; }
-body {
-  background: #0d0d0c;
-  color: #8a8270;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+:root {
+  --bg: #151417;
+  --border: #2F2E33;
+  --border-strong: #46454B;
+  --text: #E6E4E8;
+  --text-secondary: #B4B3B8;
+  --text-muted: #8C8B90;
+  --accent: #FDBA21;
 }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14vh 24px 10vh;
+}
+h1 {
+  margin: 0 0 56px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+li { border-bottom: 1px solid var(--border); }
+a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 26px 4px;
+  color: inherit;
+  text-decoration: none;
+  transition: padding .2s ease, background .2s ease;
+}
+a:hover, a:focus-visible { padding-left: 14px; padding-right: 14px; background: rgba(255,255,255,.03); outline: none; }
+a:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.name { font-size: clamp(28px, 6vw, 40px); font-weight: 600; letter-spacing: -.01em; line-height: 1.1; }
+.arrow { color: var(--text-muted); font-size: 22px; transition: color .2s ease, transform .2s ease; }
+a:hover .arrow, a:focus-visible .arrow { color: var(--accent); transform: translateX(4px); }
+.desc { grid-column: 1; color: var(--text-secondary); font-size: 15px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { a, .arrow { transition: none; } }
 </style>
 <!-- Visit counter: stats at spiiira.goatcounter.com -->
 <script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<p>Nothing here yet.</p>
+<main>
+  <h1>SPIIIRA</h1>
+  <ul>
+    <li><a href="/sand/"><span class="name">Sand</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="desc">A world map of my sand-jar collection. Click a pin to see the place and what the sand is made of.</span></a></li>
+    <li><a href="/shelf/"><span class="name">Shelf</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="desc">My Blu-ray, 4K and SteelBook collection as a shelf you can browse.</span></a></li>
+    <li><a href="/plates/"><span class="name">Plates</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="desc">A gallery of Michigan vanity plates.</span></a></li>
+    <li><a href="/tinfoil/"><span class="name">Tinfoil</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="desc">Conspiracy fridge-magnet poetry.</span></a></li>
+  </ul>
+</main>
 </body>
 </html>

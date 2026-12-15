@@ -2,23 +2,21 @@
 
 The source for [www.spiiira.com](https://www.spiiira.com). GitHub Pages publishes the `main` branch automatically, usually within a minute or two of a change.
 
-Each web tool is a folder. The folder name is its address on the site, and the homepage (`index.html`) has a card for each one.
+Each web tool is a folder. The folder name is its address on the site, and the homepage (`index.html`) links to the four that are live.
 
 | Folder | Tool | Live at |
 | --- | --- | --- |
-| `filters/` | Gmail filters: extend existing rules from XML and copy revised fields back into Gmail; other building and review tools remain available | [spiiira.com/filters](https://www.spiiira.com/filters/) |
-| `groton-inventory/` | Home Inventory: records appliances, systems and assets at Groton Rd and syncs them to Notion through a Cloudflare Worker (see `SETUP.md` in the folder) | [spiiira.com/groton-inventory](https://www.spiiira.com/groton-inventory/) |
-| `breaker-map/` | Breaker Map: fill in an electrical panel's circuits, then export them to PDF | [spiiira.com/breaker-map](https://www.spiiira.com/breaker-map/) |
-| `toronto26/` | Toronto: photo gallery | [spiiira.com/toronto26](https://www.spiiira.com/toronto26/) |
-| `plates/` | MI Plates: a random Michigan vanity plate on every tap | [spiiira.com/plates](https://www.spiiira.com/plates/) |
-| `tinfoil/` | Tinfoil: conspiracy fridge magnet poetry | [spiiira.com/tinfoil](https://www.spiiira.com/tinfoil/) |
+| `sand/` | Sand: a world map of a sand-jar collection | [spiiira.com/sand](https://www.spiiira.com/sand/) |
 | `shelf/` | Shelf: a Blu-ray, 4K and SteelBook collection as a browsable shelf | [spiiira.com/shelf](https://www.spiiira.com/shelf/) |
+| `plates/` | Plates: a gallery of Michigan vanity plates | [spiiira.com/plates](https://www.spiiira.com/plates/) |
+| `tinfoil/` | Tinfoil: conspiracy fridge magnet poetry | [spiiira.com/tinfoil](https://www.spiiira.com/tinfoil/) |
+
+Other tools are kept as source in `_archive/` but are not published. See `_archive/README.md`.
 
 Other files:
 
 - `index.html`: the homepage.
 - `CNAME`: tells GitHub Pages to serve the site at www.spiiira.com.
-- `_data/captions.yml`: photo captions for `toronto26/`.
 - `CLAUDE.md`: instructions for Claude Code sessions that work in this repository.
 
 ## Mac apps
