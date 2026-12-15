@@ -148,6 +148,15 @@ Match the exact edition Jonas owns (the barcode settles it).
 - **Spines:** retail insert scans on dvdcover.com. Use the free low-resolution
   version, which is plenty for a spine. Skip anything labelled Custom (fan art),
   and do not take the files behind its paid membership.
+- **Finding the right pressing.** A search on blu-ray.com returns a film's
+  dozens of world pressings and the grid view names none of them. The site's
+  "full" list layout does: send the cookie `listlayout_7=full` with the search
+  request and every row gains an edition line (`SteelBook / 25th Anniversary /
+  4K Ultra HD + Blu-ray`) and a studio line. The US pressing is the one whose
+  rating carries no country prefix: `Rated PG`, not `Rated BBFC: PG`,
+  `Rated FSK-6` or `Rated CA: PG`. Without that layout there is no way to tell
+  a SteelBook from a standard case, because the edition never appears in the
+  link title.
 - **SteelBooks:** flat spine scans are rare. A straight-on photo of Jonas's own
   case, cropped to the spine and saved as `images/<id>-spine.jpg`, is the best
   source. Until then the page draws a stand-in and tags it "Stand-in spine".

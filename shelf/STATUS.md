@@ -14,8 +14,7 @@ SteelBooks. The published site at www.spiiira.com/shelf/ still serves the old
 40-row file; everything since sits on the `shelf-prep-astra` branch, which has
 not been pushed. Two titles have a real spine; the other 91 show the stand-in.
 
-The 17 newest rows have no cover art yet, so their stand-ins are drawn without
-the cover's colours. Nothing breaks; it only costs looks.
+Every title has a front, so every stand-in is drawn from its own cover.
 
 Three barcodes are still unidentified and not in `collection.csv`:
 0145313000061 and 0145413000060 from batch three, 0142660000072 from batch
@@ -38,9 +37,10 @@ the cases, so reading the titles off them is quicker than any search.
    instead, straight on, 15-25 cases a frame. Case edges can be found with the
    colour-profile trick (see the 2026-12-10 entry), so the cutting is cheap and
    needs no eyeballing. Scanning order follows the shelf, so spine N is row N.
-2. Covers for the 17 SteelBook and Criterion rows added on 2026-12-14. They
-   have no barcodes, so `lookup.mjs` cannot help, and SteelBook art is not the
-   standard release's art, so the match has to be made by eye.
+2. Six of the 17 covers added on 2026-12-14 want a glance at the real cases:
+   Kiki's, Popstar and The Legend of Ochi, where blu-ray.com knows no 4K
+   SteelBook, and Frozen, Labyrinth and Wicked, where two US SteelBooks exist
+   and one was chosen. See the log entry for that date.
 3. Editions are never filled in by the lookup: Criterion, anniversary and
    limited editions all need a human pass. Five rows now say Criterion
    Collection; five more carry Criterion's 715515 barcode prefix with the
@@ -50,6 +50,27 @@ the cases, so reading the titles off them is quicker than any search.
 5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-14: covers for all 17, and the shelf is complete on fronts
+
+- Every title now has a front. 93 fronts, 91 stand-in thumbnails, still only
+  two real spines.
+- Getting there needed a trick worth keeping, now written into AGENTS.md: the
+  `listlayout_7=full` cookie turns blu-ray.com's search into a list that names
+  each pressing's edition, which is the only way to pick a SteelBook out of a
+  film's twenty-odd world releases. Corpse Bride alone has fifteen.
+- Three rows disagree with what Jonas said. blu-ray.com lists no 4K SteelBook
+  for Kiki's Delivery Service (a Shout SteelBook on Blu-ray, and a separate 4K
+  that is not a SteelBook) or Popstar (Shout SteelBook, Blu-ray only), and no
+  SteelBook at all for The Legend of Ochi, whose US A24 release is a digipak
+  Blu-ray. Their `format` and `packaging` cells are still as Jonas gave them
+  and the covers used are the nearest real editions. Settle them against the
+  cases before trusting those three rows.
+- Three more had two plausible US 4K SteelBooks and the first was taken:
+  Frozen (Best Buy over Disney100), Labyrinth (Shout 2024 over Best Buy 30th
+  Anniversary), Wicked (Limited Edition over Wal-Mart Exclusive).
+- The Princess Bride is a Criterion DigiBook, so its packaging is Digipak, not
+  the Standard guessed when the row went in.
 
 ### 2026-12-14: the SteelBooks and Criterions, and the collection is complete
 
