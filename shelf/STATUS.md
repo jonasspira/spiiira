@@ -9,14 +9,18 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-40 titles on the shelf, live at www.spiiira.com/shelf/ up to the first 17.
-Scanned in three batches on 2026-12-10 and 11 and identified from barcodes.
-Two of 40 have a real spine; the other 38 show the stand-in.
+93 titles in `collection.csv`: 55 4K UHD, 24 Blu-ray, 14 DVD, 16 of them
+SteelBooks. The published site at www.spiiira.com/shelf/ still serves the old
+40-row file; everything since sits on the `shelf-prep-astra` branch, which has
+not been pushed. Two titles have a real spine; the other 91 show the stand-in.
 
-Two barcodes from batch three are unidentified and not in `collection.csv`:
-0145313000061 and 0145413000060. blu-ray.com has never heard of either, in any
-section. Jonas has the cases, so reading the titles off them is quicker than
-any search.
+The 17 newest rows have no cover art yet, so their stand-ins are drawn without
+the cover's colours. Nothing breaks; it only costs looks.
+
+Three barcodes are still unidentified and not in `collection.csv`:
+0145313000061 and 0145413000060 from batch three, 0142660000072 from batch
+four. blu-ray.com has never heard of any of them, in any section. Jonas has
+the cases, so reading the titles off them is quicker than any search.
 
 ## Next
 
@@ -34,13 +38,38 @@ any search.
    instead, straight on, 15-25 cases a frame. Case edges can be found with the
    colour-profile trick (see the 2026-12-10 entry), so the cutting is cheap and
    needs no eyeballing. Scanning order follows the shelf, so spine N is row N.
-2. Scan the remaining discs, about 60 to go.
+2. Covers for the 17 SteelBook and Criterion rows added on 2026-12-14. They
+   have no barcodes, so `lookup.mjs` cannot help, and SteelBook art is not the
+   standard release's art, so the match has to be made by eye.
 3. Editions are never filled in by the lookup: Criterion, anniversary and
-   limited editions all need a human pass.
+   limited editions all need a human pass. Five rows now say Criterion
+   Collection; five more carry Criterion's 715515 barcode prefix with the
+   cell still blank (Pee-wee's Big Adventure, PlayTime, All That Jazz, Barry
+   Lyndon, Ghost World) and want a glance at the spines to settle.
 4. A sharper front for Rudolph (477x599 is all that exists for that edition).
 5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-14: the SteelBooks and Criterions, and the collection is complete
+
+- The 16 barcode-less SteelBooks and one Criterion went in from Jonas's own
+  list, appended as a block at the end rather than slotted in, because nothing
+  scanned them and so nothing fixes their shelf positions. He confirmed all 17
+  hold a 4K disc, recorded as `4K UHD` with a Blu-ray alongside.
+- Year, director and runtime for all 17 were checked against Wikipedia and
+  IMDb. Worth keeping: the 2000 Grinch runs 105 minutes, not the 104 that gets
+  quoted; Corpse Bride is Burton and Mike Johnson; Toy Story 5 is Stanton and
+  McKenna Harris; Popstar is Schaffer and Taccone. Kiki's is 102 on Wikipedia
+  and 103 on IMDb, and 102 was used.
+- Two of the three titles Jonas called Criterions were already in the file
+  under their barcodes, so only The Princess Bride was new; WALL-E and Blow-Up
+  just needed the `edition` cell. That turned up the wider finding now in
+  Next 3: Criterion's barcode prefix marks nine rows, and only four said so.
+- The page needed no change. It already sizes a blank `spine_mm` SteelBook at
+  15mm (34px against 30px on screen) and already counts SteelBooks in the
+  header, which now reads 93 titles, 55 4K UHD, 24 Blu-ray, 14 DVD,
+  16 SteelBook.
 
 ### 2026-12-14: batch four, and the collection is nearly all in
 
