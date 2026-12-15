@@ -10,9 +10,9 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 ## Now
 
 93 titles in `collection.csv`: 52 4K UHD, 27 Blu-ray, 14 DVD, 16 of them
-SteelBooks. Every row is confirmed against the cases. The published site at www.spiiira.com/shelf/ still serves the old
-40-row file; everything since sits on the `shelf-prep-astra` branch, which has
-not been pushed. Two titles have a real spine; the other 91 show the stand-in.
+SteelBooks. Every row is confirmed against the cases. All of it is live at
+www.spiiira.com/shelf/, published from `main` on 2026-12-15 by pull request 6.
+Two titles have a real spine; the other 91 show the stand-in.
 
 Every title has a front, so every stand-in is drawn from its own cover.
 
@@ -50,6 +50,20 @@ the cases, so reading the titles off them is quicker than any search.
 5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-15: the full collection goes live
+
+- Pull request 6 merged the ten commits that had been sitting on
+  `shelf-prep-astra`, and the live page now serves all 93 titles with cover
+  art for every case. Checked against the published site, not just the local
+  one: the CSV returns 93 rows, the header reads 93 titles, all 93 cases draw
+  and no image is broken.
+- The 404s in the browser console are the page probing for spine files that
+  do not exist yet. 93 probes, 2 hits. Harmless, but the page could read
+  which titles have a real spine from the data instead of guessing, and
+  should, once the spine photographs exist.
+- This was the gate on the second front end. Astra reads the published CSV and
+  the published thumbnails, so it had to be live before the hand-off; it is.
 
 ### 2026-12-14: covers for all 17, and the shelf is complete on fronts
 
