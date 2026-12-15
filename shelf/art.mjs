@@ -15,10 +15,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 await import('./csv.js');
 
 const args = process.argv.slice(2);
-const recut = args.includes('--recut');   // cut every spine again, hand work included
-const [inDir = join(here, 'incoming'), outDir = join(here, 'images')] = args.filter((a) => a !== '--recut');
+const recut = args.includes('--recut');       // cut every spine again, hand work included
+const rethumb = args.includes('--rethumb');   // make every stand-in thumbnail again
+const [inDir = join(here, 'incoming'), outDir = join(here, 'images')] =
+  args.filter((a) => a !== '--recut' && a !== '--rethumb');
 const kept = [];
 const SPINE_SHARE = 0.045;   // how much of a full Blu-ray insert's width is spine
+const THUMB_W = 56;          // stand-in artwork: enough at twice the pixel density, about 2 KB
 
 const bar = (done, total, label) => {
   const filled = total ? Math.round((done / total) * 20) : 20;
@@ -60,6 +63,7 @@ const problems = [];
 if (kept.length) console.log(`Kept ${kept.length} spine${kept.length > 1 ? 's' : ''} already cut: ${kept.join(', ')}`);
 
 const missing = { front: [], spine: [] };
+const needThumb = [];
 
 for (const row of rows) {
   const id = shelfId(row);
@@ -68,12 +72,28 @@ for (const row of rows) {
   for (const type of ['front', 'spine']) {
     if (!existsSync(join(outDir, `${id}-${type}.jpg`))) missing[type].push(id);
   }
+  // A title with no real spine gets a drawn stand-in, and the stand-in needs
+  // the cover's colours. It takes them from this thumbnail, which is tiny on
+  // purpose: the page used to reach for the full-size cover here, so showing
+  // the shelf pulled megabytes of artwork down just to blur it.
+  const thumb = join(outDir, `${id}-thumb.jpg`);
+  const wanted = !existsSync(join(outDir, `${id}-spine.jpg`))
+    && existsSync(join(outDir, `${id}-front.jpg`));
+  if (wanted && (!existsSync(thumb) || rethumb)) needThumb.push([id, thumb]);
 }
+
+needThumb.forEach(([id, thumb], i) => {
+  bar(i, needThumb.length, `${id} thumbnail`);
+  sips('--resampleWidth', String(THUMB_W), '-s', 'format', 'jpeg', '-s', 'formatOptions', '70',
+    join(outDir, `${id}-front.jpg`), '--out', thumb);
+});
+if (needThumb.length) { bar(needThumb.length, needThumb.length, 'done'); console.log(); }
 for (const [name, id] of incoming) {
   if (!ids.has(id)) problems.push(`incoming/${name} matches no id in collection.csv`);
 }
 
 console.log(`\n${rows.length} titles in collection.csv`);
+if (needThumb.length) console.log(`Made ${needThumb.length} stand-in thumbnail${needThumb.length > 1 ? 's' : ''}`);
 for (const type of ['front', 'spine']) {
   console.log(`Missing ${type}: ${missing[type].length}`);
   missing[type].forEach((id) => console.log(`  ${id}`));

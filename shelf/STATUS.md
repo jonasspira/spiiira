@@ -9,29 +9,167 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-40 titles on the shelf, live at www.spiiira.com/shelf/ up to the first 17.
-Scanned in three batches on 2026-12-10 and 11 and identified from barcodes.
-Two of 40 have a real spine; the other 38 show the stand-in.
+93 titles in `collection.csv`: 52 4K UHD, 27 Blu-ray, 14 DVD, 16 of them
+SteelBooks. Every row is confirmed against the cases. The published site at www.spiiira.com/shelf/ still serves the old
+40-row file; everything since sits on the `shelf-prep-astra` branch, which has
+not been pushed. Two titles have a real spine; the other 91 show the stand-in.
 
-Two barcodes from batch three are unidentified and not in `collection.csv`:
-0145313000061 and 0145413000060. blu-ray.com has never heard of either, in any
-section. Jonas has the cases, so reading the titles off them is quicker than
-any search.
+Every title has a front, so every stand-in is drawn from its own cover.
+
+Three barcodes are still unidentified and not in `collection.csv`:
+0145313000061 and 0145413000060 from batch three, 0142660000072 from batch
+four. blu-ray.com has never heard of any of them, in any section. Jonas has
+the cases, so reading the titles off them is quicker than any search.
 
 ## Next
+
+0. A second front end is being tried. Jonas is having another model (OpenAI
+   Astra 6.3) build the page from the same data, to compare. It goes in a new
+   `shelf2/` folder reading `../shelf/collection.csv` and `../shelf/images/`,
+   so nothing here is at risk and both can run side by side. The brief leans
+   on the missing-spine problem, because that, not the rectangles, is what
+   separates a usable shelf from a demo. If the result wins, promoting it is a
+   rename; if not, delete the folder. Do not let anything in `shelf2/` change
+   the CSV shape: `scan/`, `lookup.mjs` and `art.mjs` all depend on it.
 
 1. Spines, the one real gap. The web is a dead end: no 4K retail scans exist
    for these titles and SteelBooks never have them. Photograph the shelves
    instead, straight on, 15-25 cases a frame. Case edges can be found with the
    colour-profile trick (see the 2026-12-10 entry), so the cutting is cheap and
    needs no eyeballing. Scanning order follows the shelf, so spine N is row N.
-2. Scan the remaining discs, about 60 to go.
+2. The Legend of Ochi is the one row with packaging nobody has confirmed. It
+   says SteelBook because Jonas grouped it with them, but blu-ray.com lists
+   no SteelBook for it at all and the cover used is the A24 digipak. Worth a
+   look at the case.
 3. Editions are never filled in by the lookup: Criterion, anniversary and
-   limited editions all need a human pass.
+   limited editions all need a human pass. Five rows now say Criterion
+   Collection; five more carry Criterion's 715515 barcode prefix with the
+   cell still blank (Pee-wee's Big Adventure, PlayTime, All That Jazz, Barry
+   Lyndon, Ghost World) and want a glance at the spines to settle.
 4. A sharper front for Rudolph (477x599 is all that exists for that edition).
 5. Optional: the lookup relay, so titles appear while scanning.
 
 ## Log
+
+### 2026-12-14: covers for all 17, and the shelf is complete on fronts
+
+- Every title now has a front. 93 fronts, 91 stand-in thumbnails, still only
+  two real spines.
+- Getting there needed a trick worth keeping, now written into AGENTS.md: the
+  `listlayout_7=full` cookie turns blu-ray.com's search into a list that names
+  each pressing's edition, which is the only way to pick a SteelBook out of a
+  film's twenty-odd world releases. Corpse Bride alone has fifteen.
+- Six covers were put to Jonas and all six matched. Three of those had two
+  plausible US 4K SteelBooks and the first was taken, now confirmed right:
+  Frozen (Best Buy over Disney100), Labyrinth (Shout 2024 over Best Buy 30th
+  Anniversary), Wicked (Limited Edition over Wal-Mart Exclusive).
+- The other three settled a contradiction. Jonas had said all 17 held a 4K
+  disc, but blu-ray.com lists no 4K SteelBook for Kiki's Delivery Service or
+  Popstar, and no SteelBook at all for The Legend of Ochi. Since the covers he
+  confirmed are those Blu-ray editions' covers, the discs are Blu-ray, and he
+  agreed: all three are now `Blu-ray`, which is why the header reads 52 4K UHD
+  and 27 Blu-ray rather than 55 and 24. Worth remembering that matching art
+  does not prove the disc, but here it was the only evidence either way.
+- The Princess Bride is a Criterion DigiBook, so its packaging is Digipak, not
+  the Standard guessed when the row went in.
+
+### 2026-12-14: the SteelBooks and Criterions, and the collection is complete
+
+- The 16 barcode-less SteelBooks and one Criterion went in from Jonas's own
+  list, appended as a block at the end rather than slotted in, because nothing
+  scanned them and so nothing fixes their shelf positions. He confirmed all 17
+  hold a 4K disc, recorded as `4K UHD` with a Blu-ray alongside.
+- Year, director and runtime for all 17 were checked against Wikipedia and
+  IMDb. Worth keeping: the 2000 Grinch runs 105 minutes, not the 104 that gets
+  quoted; Corpse Bride is Burton and Mike Johnson; Toy Story 5 is Stanton and
+  McKenna Harris; Popstar is Schaffer and Taccone. Kiki's is 102 on Wikipedia
+  and 103 on IMDb, and 102 was used.
+- Two of the three titles Jonas called Criterions were already in the file
+  under their barcodes, so only The Princess Bride was new; WALL-E and Blow-Up
+  just needed the `edition` cell. That turned up the wider finding now in
+  Next 3: Criterion's barcode prefix marks nine rows, and only four said so.
+- The page needed no change. It already sizes a blank `spine_mm` SteelBook at
+  15mm (34px against 30px on screen) and already counts SteelBooks in the
+  header, which now reads 93 titles, 55 4K UHD, 24 Blu-ray, 14 DVD,
+  16 SteelBook.
+
+### 2026-12-14: batch four, and the collection is nearly all in
+
+- 37 more barcodes scanned, 32 identified by `lookup.mjs`. That is the best
+  rate yet (86%), and the warm-up cookie fix is why: batch two managed 9 of 14.
+  The collection is now 72 titles, 38 4K UHD, 24 Blu-ray, 10 DVD.
+- Five barcodes returned nothing at all, in any section. Jonas read four of
+  them off the cases and they are now in, at their scanned shelf positions
+  rather than appended, because file order is shelf order: Andre (1994),
+  Chitty Chitty Bang Bang (1968), GoldenEye (1995), Hocus Pocus (1993), all
+  DVDs. Director and runtime for those four were checked against Wikipedia and
+  IMDb, not blu-ray.com, so they are the only rows in the file from another
+  source. One barcode is still unidentified: 0142660000072.
+- All four now have covers. Jonas supplied wrap scans for Andre, GoldenEye and
+  Hocus Pocus, all three the right editions; the front panel is the rightmost
+  47.45 per cent of a DVD wrap. They are 280 to 403 pixels wide against about
+  900 for the rest, which the shelf does not show and an opened case does, a
+  little. He chose to leave them rather than reshoot.
+- Chitty has no cover of its own edition to find, so it carries the Blu-ray
+  insert and says so: a `Generic cover` tag and a note on the card. That tag is
+  the general mechanism now, documented in `AGENTS.md`. Do not quietly swap in
+  the nearest artwork without it.
+- dvdcover.com's high-resolution scans are behind their membership, and the
+  house rule is to leave those alone. Upscaling is not a way around it: nothing
+  here does super-resolution, and enlarging a 700px scan only makes it bigger.
+- `Harry Potter: 8-Film Collection` came back as Standard packaging with 16
+  discs listed. A 16-disc set is not a 13 mm case, so its packaging was
+  corrected to `Box set`, which makes the page draw it at 32 mm. Worth
+  measuring the real one. No edition was filled in for any row, as ever.
+- Three covers are smaller than we would like and should be replaced if better
+  art turns up: a-bugs-life-1998 (400px), ed-wood-1994 (573px),
+  harriet-the-spy-1996 (500px).
+- The thumbnail change earns more at this size than it did at 40: the shelf
+  loads 318 KB in total, where drawing the stand-ins from the full covers would
+  now mean 20 MB.
+- Still to come: a handful of SteelBooks with no barcode on the case, which
+  Jonas will describe by hand.
+
+### 2026-12-14: a better stand-in spine, and 11 MB that did not need downloading
+
+- The second front end came back (see the entry below). It was one 10.6 MB HTML
+  file with the data and all 80 images baked in, so it could not be used: a new
+  disc would have meant regenerating the whole thing. But its answer to the
+  missing spines was better than ours, so that idea was rebuilt here properly.
+- The stand-in now draws a strip of the cover, unblurred, along the foot of the
+  spine, under the title. That strip is what makes 38 stand-ins tell themselves
+  apart; before, they were near enough interchangeable dark rectangles.
+- Checking that turned up something worse than a looks problem. The wash behind
+  the title was drawn from `<id>-front.jpg`, the full-size cover, so opening the
+  shelf downloaded about 11 MB of artwork purely to blur it. `art.mjs` now
+  writes a 56px `<id>-thumb.jpg` for every spineless title and the stand-in uses
+  that: 152 KB for all 38, and no full cover is fetched until a case is hovered
+  or opened. Measured in the browser: 0 cover requests on load, 1 after opening
+  one case.
+- The wash was also too dark to tell colours apart, so it is lighter and more
+  saturated now.
+- Not adopted from the other attempt: nothing. The file is a snapshot, and the
+  thing worth having from it was this idea, not its code.
+
+### 2026-12-13: handing the front end to another model, and two stray images
+
+- Jonas wants to see what a different model makes of this page, so the repo was
+  checked over as if a stranger were picking it up cold. That found two images
+  in `shelf/images/` that no row refers to, committed with batch three before
+  the fix that gave The Martian and The Mitchells their years. Both were
+  byte-identical to the correct files beside them. Removed: 40 rows, 40 fronts.
+  42 images for 40 rows is exactly the sort of thing that invites a confident
+  wrong guess from someone, or something, reading the project for the first
+  time.
+- Everything an outside tool needs is reachable over plain HTTPS and was
+  verified: `collection.csv`, every image, and `tokens.css` all return 200. The
+  attempt therefore does not depend on whether that tool can read the GitHub
+  repository, which removes the most likely way for it to fail early.
+- The brief deliberately does not describe how the current page works, and says
+  not to copy it. Two independent attempts are worth more than one attempt and
+  one imitation.
+- The commit is local and unpushed by Jonas's decision, until the comparison
+  has happened.
 
 ### 2026-12-11: cookies, and a 44% hit rate became 92%
 

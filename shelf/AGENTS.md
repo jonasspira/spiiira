@@ -19,7 +19,8 @@ Read `STATUS.md` in this folder first.
 | `collection.csv` | The inventory, one row per case. The shelf shows rows in file order |
 | `images/<id>-front.jpg` | Front of the case, from a product listing |
 | `images/<id>-spine.jpg` | The real spine, cut from a retail insert scan |
-| `art.mjs` | Prepares artwork from `incoming/` and lists what is missing |
+| `images/<id>-thumb.jpg` | A 56px wide copy of the front. Only for titles with no real spine: the drawn stand-in takes its colours from it |
+| `art.mjs` | Prepares artwork from `incoming/`, makes the stand-in thumbnails, and lists what is missing |
 | `lookup.mjs` | Turns a scan file into finished rows, and fetches the fronts |
 | `index.html`, `style.css`, `shelf.js`, `csv.js` | The page. No build step |
 | `tokens.css` | The spiiira-ui colors and type, copied as is |
@@ -43,7 +44,7 @@ Only `title` is required. Separate several values in one cell with semicolons.
 | `edition` | `Criterion Collection` | |
 | `director` | | |
 | `runtime` | `155` | Minutes |
-| `tags` | `Dolby Vision; Dolby Atmos; Slipcover` | Shown as tags |
+| `tags` | `Dolby Vision; Dolby Atmos; Slipcover` | Shown as tags. `Generic cover` is special: see below |
 | `status` | `Watched`, `Unwatched`, `Sealed`, `Loaned out` | Shown as dots |
 | `spine_mm` | `32` | Case thickness. Blank means 13, SteelBook 15, box set 32 |
 | `notes` | | |
@@ -112,6 +113,31 @@ The 4.5% spine cut is only an estimate, and a thick multi-disc case breaks it.
 later runs; it lists what it kept. To cut them all again, delete the file or
 pass `--recut`.
 
+## The stand-in spine
+
+Most titles will never have a real spine scan, so the stand-in is what the
+shelf mostly shows, and it has to look deliberate rather than missing. It is
+drawn by the page, not generated as a picture, out of three things:
+
+- the cover's colours, as a blurred wash, so a red case reads as red from
+  across the shelf;
+- the title in vertical type;
+- a strip of the cover itself, unblurred, along the foot, which is what makes
+  one stand-in tell itself apart from the next.
+
+All three come from `images/<id>-thumb.jpg`, which `art.mjs` writes for every
+title that has a front and no spine. The thumbnail is 56px wide and about 3 KB.
+That size is the whole point: the wash used to be drawn from the full-size
+cover, so opening the shelf downloaded about 11 MB of artwork in order to blur
+it. It is now about 150 KB for the lot.
+
+`--rethumb` makes them all again. A row with no thumbnail still gets a
+stand-in, just without the cover's colours, so forgetting to run `art.mjs`
+costs looks and nothing else.
+
+Because a stand-in is drawn and not photographed, it is never passed off as
+real: an opened case with one carries the "Stand-in spine" tag.
+
 ## Where artwork comes from
 
 Match the exact edition Jonas owns (the barcode settles it).
@@ -122,8 +148,33 @@ Match the exact edition Jonas owns (the barcode settles it).
 - **Spines:** retail insert scans on dvdcover.com. Use the free low-resolution
   version, which is plenty for a spine. Skip anything labelled Custom (fan art),
   and do not take the files behind its paid membership.
+- **Finding the right pressing.** A search on blu-ray.com returns a film's
+  dozens of world pressings and the grid view names none of them. The site's
+  "full" list layout does: send the cookie `listlayout_7=full` with the search
+  request and every row gains an edition line (`SteelBook / 25th Anniversary /
+  4K Ultra HD + Blu-ray`) and a studio line. The US pressing is the one whose
+  rating carries no country prefix: `Rated PG`, not `Rated BBFC: PG`,
+  `Rated FSK-6` or `Rated CA: PG`. Without that layout there is no way to tell
+  a SteelBook from a standard case, because the edition never appears in the
+  link title.
 - **SteelBooks:** flat spine scans are rare. A straight-on photo of Jonas's own
   case, cropped to the spine and saved as `images/<id>-spine.jpg`, is the best
   source. Until then the page draws a stand-in and tags it "Stand-in spine".
 
 Never pass off made-up or fan-made art as the real spine.
+
+## When the cover is not this edition
+
+Some discs cannot be matched to their own artwork: a DVD blu-ray.com does not
+index, or a barcode reused across reissues so that it names no single release.
+Rather than leave the case blank, the shelf may carry the nearest insert that
+is free to use, and say so.
+
+Put `Generic cover` in that row's `tags`, and explain in `notes` what the
+picture actually is. The page draws that one tag with the dashed, muted outline
+it uses for `Stand-in spine`, because it is a caveat about our data rather than
+a feature of the disc. The list lives in `CAVEAT_TAGS` in `shelf.js`.
+
+Today only Chitty Chitty Bang Bang uses it: the cover shown is the Blu-ray
+insert and Jonas owns the DVD. A straight-on photo of his own case replaces it
+whenever he takes one, and the tag comes off with it.
