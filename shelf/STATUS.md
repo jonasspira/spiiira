@@ -9,8 +9,8 @@ Committed on purpose so any AI tool can read it. Nothing in it is private.
 
 ## Now
 
-93 titles in `collection.csv`: 55 4K UHD, 24 Blu-ray, 14 DVD, 16 of them
-SteelBooks. The published site at www.spiiira.com/shelf/ still serves the old
+93 titles in `collection.csv`: 52 4K UHD, 27 Blu-ray, 14 DVD, 16 of them
+SteelBooks. Every row is confirmed against the cases. The published site at www.spiiira.com/shelf/ still serves the old
 40-row file; everything since sits on the `shelf-prep-astra` branch, which has
 not been pushed. Two titles have a real spine; the other 91 show the stand-in.
 
@@ -37,10 +37,10 @@ the cases, so reading the titles off them is quicker than any search.
    instead, straight on, 15-25 cases a frame. Case edges can be found with the
    colour-profile trick (see the 2026-12-10 entry), so the cutting is cheap and
    needs no eyeballing. Scanning order follows the shelf, so spine N is row N.
-2. Six of the 17 covers added on 2026-12-14 want a glance at the real cases:
-   Kiki's, Popstar and The Legend of Ochi, where blu-ray.com knows no 4K
-   SteelBook, and Frozen, Labyrinth and Wicked, where two US SteelBooks exist
-   and one was chosen. See the log entry for that date.
+2. The Legend of Ochi is the one row with packaging nobody has confirmed. It
+   says SteelBook because Jonas grouped it with them, but blu-ray.com lists
+   no SteelBook for it at all and the cover used is the A24 digipak. Worth a
+   look at the case.
 3. Editions are never filled in by the lookup: Criterion, anniversary and
    limited editions all need a human pass. Five rows now say Criterion
    Collection; five more carry Criterion's 715515 barcode prefix with the
@@ -59,16 +59,17 @@ the cases, so reading the titles off them is quicker than any search.
   `listlayout_7=full` cookie turns blu-ray.com's search into a list that names
   each pressing's edition, which is the only way to pick a SteelBook out of a
   film's twenty-odd world releases. Corpse Bride alone has fifteen.
-- Three rows disagree with what Jonas said. blu-ray.com lists no 4K SteelBook
-  for Kiki's Delivery Service (a Shout SteelBook on Blu-ray, and a separate 4K
-  that is not a SteelBook) or Popstar (Shout SteelBook, Blu-ray only), and no
-  SteelBook at all for The Legend of Ochi, whose US A24 release is a digipak
-  Blu-ray. Their `format` and `packaging` cells are still as Jonas gave them
-  and the covers used are the nearest real editions. Settle them against the
-  cases before trusting those three rows.
-- Three more had two plausible US 4K SteelBooks and the first was taken:
+- Six covers were put to Jonas and all six matched. Three of those had two
+  plausible US 4K SteelBooks and the first was taken, now confirmed right:
   Frozen (Best Buy over Disney100), Labyrinth (Shout 2024 over Best Buy 30th
   Anniversary), Wicked (Limited Edition over Wal-Mart Exclusive).
+- The other three settled a contradiction. Jonas had said all 17 held a 4K
+  disc, but blu-ray.com lists no 4K SteelBook for Kiki's Delivery Service or
+  Popstar, and no SteelBook at all for The Legend of Ochi. Since the covers he
+  confirmed are those Blu-ray editions' covers, the discs are Blu-ray, and he
+  agreed: all three are now `Blu-ray`, which is why the header reads 52 4K UHD
+  and 27 Blu-ray rather than 55 and 24. Worth remembering that matching art
+  does not prove the disc, but here it was the only evidence either way.
 - The Princess Bride is a Criterion DigiBook, so its packaging is Digipak, not
   the Standard guessed when the row went in.
 
