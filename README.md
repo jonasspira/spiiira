@@ -7,7 +7,7 @@ Each web tool is a folder. The folder name is its address on the site, and the h
 | Folder | Tool | Live at |
 | --- | --- | --- |
 | `sand/` | Sand: a world map of a sand-jar collection | [spiiira.com/sand](https://www.spiiira.com/sand/) |
-| `shelf/` | Shelf: a Blu-ray, 4K and SteelBook collection as a browsable shelf | [spiiira.com/shelf](https://www.spiiira.com/shelf/) |
+| `shelf/` | Spira Shelf lets you browse my collection of DVDs, Blu-rays, 4K UHD discs and SteelBooks | [spiiira.com/shelf](https://www.spiiira.com/shelf/) |
 | `plates/` | Plates: a gallery of Michigan vanity plates | [spiiira.com/plates](https://www.spiiira.com/plates/) |
 | `tinfoil/` | Tinfoil: conspiracy fridge magnet poetry | [spiiira.com/tinfoil](https://www.spiiira.com/tinfoil/) |
 

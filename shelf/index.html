@@ -1,86 +1,118 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#1E1D20">
-<meta name="description" content="A shelf of Blu-ray, 4K UHD and SteelBook discs.">
-<title>Shelf</title>
-<link rel="stylesheet" href="tokens.css?v=1">
-<link rel="stylesheet" href="style.css?v=2">
-
-<!-- Visit counter. Every page on this site has these two lines; stats are at
-     spiiira.goatcounter.com. It records the page address only. -->
-<script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1E1D20">
+  <meta name="description" content="Browse Spira Shelf, my collection of DVDs, Blu-rays, 4K UHD discs and SteelBooks.">
+  <title>Spira Shelf</title>
+  <link rel="stylesheet" href="tokens.css?v=1">
+  <link rel="stylesheet" href="style.css?v=20261218">
+  <script src="spines.js?v=20261218" defer></script>
+  <script src="letterboxd.js?v=20261218" defer></script>
+  <script src="shelf.js?v=20261218" defer></script>
+  <!-- Visit counter. Every page on this site has these two lines; stats are at
+       spiiira.goatcounter.com. It records the page address only. -->
+  <script data-goatcounter="https://spiiira.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<header class="head">
-  <div>
-    <h1>Shelf</h1>
-    <p id="count" class="count" aria-live="polite">Loading</p>
-  </div>
-  <div class="head-actions">
-    <input id="search" class="search" type="search" placeholder="Search the shelf" aria-label="Search the shelf" autocomplete="off">
-    <button id="random" class="pick" type="button">Pick for me</button>
-  </div>
-</header>
-
-<main id="stage" class="stage">
-  <div id="scroller" class="scroller">
-    <div class="rail">
-      <ul id="shelf" class="shelf" aria-label="Discs"></ul>
-      <div class="board" aria-hidden="true"></div>
-    </div>
-  </div>
-</main>
-
-<footer class="foot">
-  <div id="scrubber" class="scrubber" aria-hidden="true" hidden><div id="ticks" class="ticks"></div><div id="window" class="window"></div></div>
-  <p class="hint hint-mouse">Scroll to browse. Hover a spine to pull it out. Click to open it. Esc puts it back.</p>
-  <p class="hint hint-touch">Swipe to browse. Tap a case to open it.</p>
-</footer>
-
-<div id="peek" class="peek" aria-hidden="true">
-  <img id="peek-img" alt="">
-  <strong id="peek-title"></strong>
-  <span id="peek-sub"></span>
-</div>
-
-<dialog id="detail" class="detail" aria-labelledby="d-title">
-  <div id="d-stage" class="d-stage">
-    <div id="d-case" class="d-case">
-      <div id="d-disc" class="d-disc"></div>
-      <div id="d-spine" class="d-spine"></div>
-      <div class="d-front"><img id="d-front" alt=""></div>
-    </div>
-  </div>
-  <aside class="d-panel">
-    <div class="d-head">
-      <div>
-        <h2 id="d-title"></h2>
-        <p id="d-sub"></p>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <h1>
+        <svg class="emblem" aria-hidden="true" viewBox="0 0 36 36">
+          <path d="M3 30h30M5 5h4v21H5zM13 8h4v18h-4zM20 7l4-1 6 19-4 1zM6 11h2m6 11h2m9-1 3-1"/>
+        </svg>
+        Spira Shelf
+      </h1>
+      <p id="stats" aria-live="polite" aria-atomic="true"></p>
+      <div class="searchbox" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" placeholder="Search titles" aria-label="Search titles" id="query" autocomplete="off" spellcheck="false" disabled>
+        <kbd aria-hidden="true">/</kbd>
+        <button type="button" aria-label="Clear search" id="clear" hidden><svg aria-hidden="true"><use href="#cross"/></svg></button>
       </div>
-      <button id="d-close" class="btn-quiet d-close" type="button" aria-label="Put it back">&times;</button>
-    </div>
-    <div class="d-body">
-      <div id="d-tags" class="chips"></div>
-      <div id="d-status" class="nodes"></div>
-      <section>
-        <h3>In the case</h3>
-        <ul id="d-discs" class="discs"></ul>
-      </section>
-      <dl id="d-facts" class="facts"></dl>
-      <p id="d-notes" class="notes"></p>
-    </div>
-    <div class="d-foot">
-      <button id="d-prev" class="btn-quiet" type="button"></button>
-      <button id="d-next" class="btn-quiet" type="button"></button>
-    </div>
-  </aside>
-</dialog>
+    </header>
 
-<script src="csv.js?v=2"></script>
-<script src="shelf.js?v=3"></script>
+    <div class="stage">
+      <div id="shelf" role="group" aria-label="Movie cases in alphabetical order" aria-describedby="keys" tabindex="-1"></div>
+      <div id="preview" aria-hidden="true" hidden>
+        <div id="previewArt"></div>
+        <strong id="previewTitle"></strong>
+        <span id="previewFacts"></span>
+      </div>
+      <div id="message" role="status">
+        <noscript>Turn on JavaScript to browse the collection.</noscript>
+        <span id="messageText"></span>
+        <button id="reset" hidden>Clear search</button>
+      </div>
+    </div>
+
+    <footer>
+      <div class="overview" role="group" aria-label="Browse the shelf">
+        <button class="square" id="pageLeft" aria-label="Scroll one shelf width left" disabled><svg aria-hidden="true"><use href="#left"/></svg></button>
+        <div id="rail">
+          <div id="map" aria-hidden="true"></div>
+          <div id="window" aria-hidden="true"></div>
+          <input id="position" type="range" min="0" max="100" value="0" aria-label="Shelf position" disabled>
+        </div>
+        <button class="square" id="pageRight" aria-label="Scroll one shelf width right" disabled><svg aria-hidden="true"><use href="#right"/></svg></button>
+      </div>
+      <div class="readout">
+        <p id="range"></p>
+        <p id="hover" aria-hidden="true" hidden></p>
+        <p class="hints"><span class="pointer">Scroll to browse&ensp; · &ensp;Click a case to open</span><span class="touch">Swipe to browse&ensp; · &ensp;Tap to open</span></p>
+      </div>
+      <span class="sr" id="keys">Use left and right arrows to browse, Home and End to jump, and Enter to open a case.</span>
+    </footer>
+  </main>
+
+  <dialog id="reader" aria-labelledby="filmTitle" aria-describedby="facts">
+    <div class="bar">
+      <button id="close" autofocus><svg aria-hidden="true"><use href="#cross"/></svg>Back to shelf</button>
+      <span id="counter"></span>
+      <button class="square" id="previous" aria-label="Previous film"><svg aria-hidden="true"><use href="#left"/></svg></button>
+      <button class="square" id="next" aria-label="Next film"><svg aria-hidden="true"><use href="#right"/></svg></button>
+    </div>
+    <div class="spread">
+      <div class="exhibit">
+        <div id="object" aria-hidden="true"></div>
+        <button id="zoom" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7.5 10.5h6"/><path class="plus" d="M10.5 7.5v6"/></svg>
+          <span id="zoomLabel">Enlarge cover</span>
+        </button>
+      </div>
+      <section id="details" aria-live="polite" aria-atomic="true">
+        <h2 id="filmTitle"></h2>
+        <p id="facts"></p>
+        <div id="letterboxd"></div>
+        <dl id="metadata"></dl>
+        <p id="notes"></p>
+        <p id="artNote" hidden></p>
+      </section>
+    </div>
+  </dialog>
+  <template id="book">
+    <div class="volume">
+      <div class="tray">
+        <div class="well">
+          <div class="disc"><span class="discTitle"></span><span class="discType"></span></div>
+        </div>
+      </div>
+      <div class="hinge">
+        <canvas class="binding"></canvas>
+        <div class="lid">
+          <div class="outside"><div class="print"></div></div>
+          <div class="inside"><div class="print"></div></div>
+        </div>
+      </div>
+    </div>
+  </template>
 </body>
 </html>
