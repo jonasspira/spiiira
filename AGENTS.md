@@ -32,6 +32,13 @@ This repository is Jonas's website, www.spiiira.com. GitHub Pages builds it with
   goes in this repository, because the page itself is public: it lives in a
   separate service that checks a PIN or token first. nyc26 was the example; read
   `_archive/nyc26/AGENTS.md` if it ever returns.
+- `26/` is Jonas's 2026 Wrapped, a personal page published the same way: no
+  homepage card, no README row, and its numbers come from the
+  `wrapped26-api` Cloudflare Worker after a PIN. Only the built files live
+  here. The source, the data and the Worker are in the private repository
+  `jonasspira/2026recap` (dashboard/, wrapped-data/, worker/); rebuild with
+  its `scripts/publish_site.sh`, never by editing `26/` by hand. `_config.yml`
+  exists only to let `26/_next/` through Jekyll.
 - A tool with a build step keeps its source apart from what's served (for
   example `plates/src/`). After changing the source, run its
   build and its tests, then commit the source and the built files together.

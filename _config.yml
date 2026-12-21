@@ -1,0 +1,6 @@
+# Jekyll skips files and folders whose names start with "_" or ".". The 2026
+# Wrapped page (26/) is a Next.js build whose scripts and styles sit in
+# 26/_next/, so those are let through here. Nothing else changes.
+include:
+  - _next
+  - __next.*
