@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-for (const page of ['', 'sand/', 'sand/rarity/', 'shelf/', 'plates/', 'tinfoil/']) {
+for (const page of ['', 'sand/', 'sand/rarity/', 'shelf/', 'plates/', 'tinfoil/', '26/']) {
   assert(existsSync('_site/' + page + 'index.html'), 'Missing built page: ' + page);
 }
 const html = readFileSync('_site/plates/index.html', 'utf8');
@@ -27,6 +27,11 @@ for (const asset of ['dome.js', 'dome.css']) {
 for (const archived of ['breaker-map', 'filters', 'groton-inventory', 'nyc26', 'dashkit', 'toronto26', '_archive']) {
   assert(!existsSync('_site/' + archived), 'Archived tool must not be published: ' + archived);
 }
+// 26/ is a Next.js build: its scripts live in 26/_next/, which _config.yml lets through.
+const wrapped = readFileSync('_site/26/index.html', 'utf8');
+const wrappedAssets = [...wrapped.matchAll(/src="(\/26\/_next\/[^"]+)"/g)].map((m) => m[1]);
+assert(wrappedAssets.length > 0, '26/ must load its scripts');
+for (const asset of wrappedAssets) assert(existsSync('_site' + asset), 'Missing 2026 Wrapped asset: ' + asset);
 const home = readFileSync('_site/index.html', 'utf8');
 for (const tool of ['sand', 'shelf', 'plates', 'tinfoil']) {
   assert(home.includes('href="/' + tool + '/"'), 'Homepage must link to ' + tool);
